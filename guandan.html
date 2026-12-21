@@ -3028,8 +3028,8 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--gold);
     const n = cards.length;
     let rows = 1;
     const shortNarrowDesktop = window.innerWidth > 760 && window.innerWidth <= 820 && window.innerHeight < 680;
+    // 手机上最多两行：手牌区别把牌桌挤到没地方。极窄/极矮桌面仍只排一行。
     if (shortNarrowDesktop) rows = 1;
-    else if (width < 430 && n > 18) rows = 3;
     else if (width < 820 && n > 10) rows = 2;
     const perRow = Math.ceil(n / rows);
     const eligibleIds = state.awaitingTribute ? new Set(state.awaitingTribute.eligible.map((c) => c.id)) : null;
