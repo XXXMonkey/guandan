@@ -2,6 +2,7 @@
   "name": "guandan-single-file",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "淮上牌局：单文件离线掼蛋（四人结对，三家 AI，带合成音乐与音效）",
   "scripts": {
     "build": "node build.mjs",
