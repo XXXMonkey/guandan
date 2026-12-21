@@ -1,0 +1,3768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#081d19">
+<title>掼蛋 · 淮上牌局</title>
+<style>
+:root {
+  color-scheme: dark;
+  --ink: #071a17;
+  --ink-2: #0b2620;
+  --felt: #153d35;
+  --felt-deep: #0a231e;
+  --paper: #f5eddd;
+  --paper-2: #eadcc4;
+  --ivory: #efe4ce;
+  --muted: #a8b8aa;
+  --gold: #c8a66b;
+  --gold-soft: rgba(200, 166, 107, 0.28);
+  --line: rgba(200, 166, 107, 0.22);
+  --red: #b23a2b;
+  --red-deep: #7b261d;
+  --card-red: #a72d22;
+  --card-black: #18211d;
+  --font-display: "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+  --font-body: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "WenQuanYi Micro Hei", sans-serif;
+  --font-card: "Noto Serif SC", "Songti SC", "STSong", "SimSun", "Times New Roman", serif;
+  --card-w: 72px;
+  --card-h: calc(var(--card-w) * 1.42);
+  --hand-gap: 8px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; }
+body {
+  background: var(--ink);
+  color: var(--ivory);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overscroll-behavior: none;
+}
+button { font: inherit; color: inherit; }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.hidden { display: none !important; }
+[hidden] { display: none !important; }
+.screen { height: 100vh; height: 100dvh; min-height: 100vh; width: 100%; overflow: hidden; }
+.seal {
+  display: grid;
+  place-items: center;
+  background: var(--red);
+  color: #f7eedf;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(255, 243, 224, 0.32), 0 8px 24px rgba(0, 0, 0, 0.25);
+  transform: rotate(-2deg);
+}
+.seal-small { width: 32px; height: 32px; font-size: 18px; }
+.brand-lockup { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.brand-word { font-family: var(--font-display); font-size: 19px; letter-spacing: 0.14em; color: var(--ivory); white-space: nowrap; }
+.btn {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ivory);
+  min-height: 44px;
+  padding: 10px 20px;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+}
+.btn:hover { border-color: rgba(200, 166, 107, 0.55); background: rgba(200, 166, 107, 0.08); }
+.btn:active { transform: translateY(1px); }
+.btn[disabled] { opacity: 0.38; cursor: not-allowed; transform: none; }
+.btn-primary {
+  background: var(--red);
+  border-color: rgba(255, 225, 190, 0.25);
+  color: #fff7ea;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+}
+.btn-primary:hover { background: #c44736; border-color: rgba(255, 225, 190, 0.4); }
+.btn-ghost { background: rgba(8, 28, 24, 0.18); }
+.btn-large { min-height: 52px; padding: 13px 28px; font-size: 16px; }
+
+/* ── 入座页 ───────────────────────────────────────────── */
+.start-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(20px, 3.2vw, 42px) clamp(22px, 6vw, 88px) clamp(18px, 2.6vw, 34px);
+  background:
+    radial-gradient(110% 85% at 18% 0%, rgba(34, 88, 72, 0.72) 0%, rgba(34, 88, 72, 0) 55%),
+    radial-gradient(90% 70% at 86% 100%, rgba(160, 62, 42, 0.23) 0%, rgba(160, 62, 42, 0) 62%),
+    linear-gradient(155deg, #0b2a24 0%, #0c302a 44%, #061713 100%);
+}
+.start-screen::before {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image: repeating-linear-gradient(125deg, rgba(239, 228, 206, 0.035) 0 1px, transparent 1px 9px);
+  mix-blend-mode: screen;
+}
+.start-head, .start-body, .start-foot { position: relative; z-index: 2; }
+.start-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.start-edition { font-size: 12px; letter-spacing: 0.22em; color: var(--muted); }
+.start-waves { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 52%; pointer-events: none; z-index: 1; }
+.start-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);
+  align-items: center;
+  gap: clamp(10px, 4vw, 64px);
+}
+.start-copy { position: relative; z-index: 3; max-width: 680px; padding-bottom: 2vh; }
+.start-title {
+  margin: 0 0 0.06em -0.04em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(112px, 18vw, 224px);
+  line-height: 0.86;
+  letter-spacing: 0.02em;
+  color: #f3e8d4;
+  text-shadow: 0 2px 0 rgba(7, 26, 23, 0.25), 0 28px 60px rgba(0, 0, 0, 0.22);
+}
+.start-lead {
+  margin: 0 0 30px;
+  max-width: 31em;
+  font-size: clamp(15px, 1.55vw, 19px);
+  line-height: 1.9;
+  color: #c1ccbd;
+  letter-spacing: 0.03em;
+}
+.start-lead strong { color: var(--gold); font-family: var(--font-card); font-weight: 700; font-size: 1.15em; }
+.start-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.start-meta { margin: 22px 0 0; color: #83998b; font-size: 12px; letter-spacing: 0.12em; }
+.start-foot { color: rgba(200, 214, 198, 0.45); font-family: var(--font-display); font-size: 14px; letter-spacing: 0.16em; }
+.start-art { position: relative; align-self: stretch; min-height: 360px; z-index: 2; }
+.art-ring {
+  position: absolute; width: min(42vw, 390px); aspect-ratio: 1; right: 3%; top: 47%;
+  transform: translateY(-50%);
+  border: 1px solid rgba(200, 166, 107, 0.24); border-radius: 50%;
+  box-shadow: 0 0 0 28px rgba(200, 166, 107, 0.035), 0 0 0 29px rgba(200, 166, 107, 0.12), inset 0 0 60px rgba(0, 0, 0, 0.12);
+}
+.art-ring::after { content: ""; position: absolute; inset: 11%; border: 1px dashed rgba(200, 166, 107, 0.2); border-radius: 50%; }
+.art-seal {
+  position: absolute; z-index: 7; right: 8%; top: 9%;
+  width: clamp(72px, 8vw, 112px); aspect-ratio: 1; display: grid; place-items: center;
+  background: var(--red); color: #f5ebd9; font-family: var(--font-display); font-size: clamp(40px, 4.6vw, 66px); line-height: 1;
+  border-radius: 5px; transform: rotate(5deg);
+  box-shadow: inset 0 0 0 2px rgba(255, 230, 201, 0.35), inset 0 0 0 5px rgba(112, 25, 18, 0.3), 0 18px 34px rgba(0, 0, 0, 0.28);
+}
+.hero-card {
+  --hero-w: clamp(110px, 13vw, 190px);
+  position: absolute; width: var(--hero-w); height: calc(var(--hero-w) * 1.42);
+  left: 50%; top: 50%; border-radius: calc(var(--hero-w) * 0.07);
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0) 38%),
+    var(--paper);
+  border: 1px solid rgba(40, 32, 20, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.42), 0 20px 36px rgba(0, 0, 0, 0.34);
+  transform-origin: 50% 94%;
+}
+.hero-card::before { content: ""; position: absolute; inset: 5%; border: 1px solid rgba(40, 32, 20, 0.14); border-radius: 2px; pointer-events: none; }
+.hc-corner { position: absolute; left: 9%; top: 7%; display: flex; flex-direction: column; align-items: center; gap: 0.08em; font-family: var(--font-card); line-height: 0.9; color: var(--card-black); }
+.hc-corner b { font-size: calc(var(--hero-w) * 0.28); font-weight: 700; }
+.hc-corner i { font-style: normal; font-size: calc(var(--hero-w) * 0.24); }
+.hc2, .hc4 { color: var(--card-red); }
+.hc2 .hc-corner, .hc4 .hc-corner { color: var(--card-red); }
+.hc2::after { content: "配"; position: absolute; left: 8%; bottom: 9%; font-family: var(--font-body); font-size: calc(var(--hero-w) * 0.15); color: var(--red-deep); border: 1px solid var(--red-deep); padding: 0.12em 0.3em; transform: rotate(-4deg); }
+.hc1 { transform: translate(-54%, -50%) rotate(-19deg) translateY(20%); z-index: 3; }
+.hc2 { transform: translate(-22%, -54%) rotate(2deg) translateY(14%); z-index: 5; }
+.hero-card.back {
+  background:
+    repeating-linear-gradient(45deg, rgba(200, 166, 107, 0.22) 0 2px, transparent 2px 11px),
+    repeating-linear-gradient(-45deg, rgba(200, 166, 107, 0.14) 0 2px, transparent 2px 11px),
+    linear-gradient(145deg, #7d2b21 0%, #541a14 100%);
+  border-color: rgba(200, 166, 107, 0.46);
+}
+.hero-card.back .hc-corner { display: none; }
+.hero-card.back::after {
+  content: "淮";
+  position: absolute; left: 50%; top: 50%; width: 54%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid rgba(200, 166, 107, 0.58);
+  box-shadow: 0 0 0 4px rgba(80, 24, 18, 0.28), inset 0 0 0 1px rgba(255, 235, 208, 0.13);
+  font-family: var(--font-display); font-size: calc(var(--hero-w) * 0.34); line-height: 1; color: rgba(245, 235, 215, 0.85);
+}
+.hc3 { transform: translate(15%, -46%) rotate(17deg) translateY(20%); z-index: 4; }
+.hc4 { transform: translate(39%, -38%) rotate(30deg) translateY(30%); z-index: 2; opacity: 0.94; }
+
+/* ── 对局页 ───────────────────────────────────────────── */
+.game-screen { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--ink); }
+.topbar {
+  flex: 0 0 auto;
+  position: relative; z-index: 30;
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px;
+  padding: 9px clamp(14px, 2.6vw, 30px);
+  background: rgba(4, 17, 13, 0.72);
+  border-bottom: 1px solid var(--line);
+}
+.sound-panel {
+  position: absolute; z-index: 40; top: calc(100% + 6px); right: clamp(12px, 2.6vw, 30px);
+  width: min(318px, calc(100vw - 24px)); padding: 14px 16px 11px;
+  border: 1px solid rgba(200, 166, 107, 0.42); border-radius: 9px;
+  background: linear-gradient(160deg, #163f35 0%, #0c2b24 68%, #08211b 100%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.035);
+  color: var(--ivory);
+}
+.sound-panel-title { font-family: var(--font-display); font-size: 19px; letter-spacing: 0.12em; color: var(--gold); margin-bottom: 4px; }
+.sound-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 0; }
+.sound-row + .sound-row { border-top: 1px solid rgba(200, 166, 107, 0.15); }
+.sound-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sound-label { font-size: 14px; color: var(--ivory); }
+.sound-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+.switch-btn {
+  flex: 0 0 auto; min-width: 52px; min-height: 34px; padding: 6px 11px;
+  border: 1px solid rgba(200, 166, 107, 0.42); border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22); color: var(--muted); font-size: 12px; cursor: pointer;
+}
+.switch-btn.on { background: rgba(200, 166, 107, 0.2); border-color: var(--gold); color: #fff4df; }
+.switch-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.sound-note { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid rgba(200, 166, 107, 0.15); font-size: 11px; line-height: 1.6; color: var(--muted); }
+.level-plaque { justify-self: center; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.level-caption { font-size: 12px; color: var(--muted); letter-spacing: 0.12em; white-space: nowrap; }
+.level-current { font-family: var(--font-card); font-size: 29px; line-height: 1; font-weight: 700; color: var(--gold); min-width: 0.8em; text-align: center; }
+.level-divider { width: 1px; height: 22px; background: var(--line); }
+.team-level { display: inline-flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.team-level b { font-family: var(--font-card); color: var(--ivory); font-size: 18px; font-weight: 700; }
+.team-level.our b { color: var(--gold); }
+.top-actions { justify-self: end; display: flex; gap: 6px; }
+.text-btn { appearance: none; background: transparent; border: 0; color: var(--muted); font-size: 13px; letter-spacing: 0.04em; padding: 8px 9px; cursor: pointer; border-bottom: 1px solid transparent; }
+.text-btn:hover { color: var(--ivory); border-bottom-color: var(--gold-soft); }
+.text-btn:disabled { opacity: 0.32; cursor: not-allowed; }
+.text-btn:disabled:hover { color: var(--muted); border-bottom-color: transparent; }
+.table-wrap { flex: 1 1 auto; min-height: 0; padding: 8px clamp(8px, 1.8vw, 22px) 0; }
+.table-felt {
+  position: relative; height: 100%; overflow: hidden; border-radius: 16px;
+  border: 1px solid rgba(200, 166, 107, 0.25);
+  background:
+    radial-gradient(62% 62% at 50% 46%, rgba(43, 104, 84, 0.72) 0%, rgba(20, 62, 51, 0.9) 45%, rgba(7, 30, 25, 0.97) 100%),
+    var(--felt-deep);
+  box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.42), 0 18px 40px rgba(0, 0, 0, 0.22);
+}
+.table-felt::before {
+  content: ""; position: absolute; inset: 9px; border: 1px solid rgba(200, 166, 107, 0.11); border-radius: 10px; pointer-events: none;
+}
+.felt-mark {
+  position: absolute; left: 50%; top: 49%; transform: translate(-50%, -50%);
+  font-family: var(--font-display); font-size: clamp(170px, 28vw, 410px); line-height: 1; font-weight: 700;
+  color: rgba(200, 166, 107, 0.055); pointer-events: none; user-select: none;
+}
+.seat {
+  position: absolute; z-index: 5; display: flex; align-items: center; gap: 10px;
+  min-width: 0; padding: 8px 12px; border-radius: 10px;
+  background: rgba(3, 18, 15, 0.68);
+  border: 1px solid rgba(200, 166, 107, 0.18);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+  cursor: pointer;
+}
+.seat:hover { border-color: rgba(200, 166, 107, 0.45); }
+.seat-top { top: 14px; left: 50%; transform: translateX(-50%); }
+.seat-left { left: 16px; top: 45%; transform: translateY(-50%); }
+.seat-right { right: 16px; top: 45%; transform: translateY(-50%); }
+.seat .avatar {
+  flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center; font-family: var(--font-display); font-size: 18px; line-height: 1;
+  color: var(--ivory); background: rgba(244, 235, 217, 0.08); border: 1px solid rgba(200, 166, 107, 0.42);
+}
+.seat.partner .avatar { background: rgba(200, 166, 107, 0.16); border-color: var(--gold); color: var(--gold); }
+.seat-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; line-height: 1.2; }
+.seat-name { font-size: 13px; font-weight: 600; color: var(--ivory); white-space: nowrap; }
+.seat-meta { font-size: 11px; color: var(--muted); white-space: nowrap; letter-spacing: 0.02em; }
+.seat-mark { margin-left: 2px; padding: 2px 6px; border-radius: 4px; font-size: 11px; white-space: nowrap; color: var(--gold); background: rgba(200, 166, 107, 0.1); }
+.seat-mark.pass { color: var(--muted); background: rgba(255, 255, 255, 0.045); }
+.seat-shelf { position: absolute; z-index: 2; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); display: flex; justify-content: center; pointer-events: none; }
+.seat-left .seat-shelf { left: 0; transform: none; }
+.seat-right .seat-shelf { left: auto; right: 0; transform: none; }
+.seat-shelf .shelf-cards { width: clamp(110px, 14vw, 180px); }
+.shelf-cards { display: flex; justify-content: center; align-items: center; }
+.seat-shelf .card, .self-shelf .card { --card-w: clamp(22px, 2.4vw, 30px); --card-h: calc(var(--card-w) * 1.42); cursor: default; }
+.seat-shelf .card .card-center, .self-shelf .card .card-center { opacity: 0.86; }
+.trick-pass { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 4px; background: rgba(255, 255, 255, 0.055); color: var(--muted); font-size: 11px; line-height: 1.4; white-space: nowrap; }
+.seat.turn { border-color: rgba(200, 166, 107, 0.7); box-shadow: 0 0 0 1px rgba(200, 166, 107, 0.22), 0 12px 30px rgba(0, 0, 0, 0.26); }
+.seat.turn .avatar { animation: seat-glow 1.7s ease-in-out infinite; }
+.seat.out .avatar, .seat.out .seat-text, .seat.out .seat-mark { opacity: 0.5; }
+.seat .low { color: #f0b1a0; }
+@keyframes seat-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(200, 166, 107, 0.15); } 50% { box-shadow: 0 0 0 6px rgba(200, 166, 107, 0.08); } }
+.center-area {
+  position: absolute; z-index: 4; left: 50%; top: 48%; transform: translate(-50%, -50%);
+  width: min(58%, 700px); display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center;
+}
+.trick-caption { min-height: 1.3em; font-size: 13px; color: var(--gold); letter-spacing: 0.08em; }
+.trick-cards { --trick-card-w: clamp(30px, 3.4vw, 47px); display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 0; min-height: calc(var(--trick-card-w) * 1.42); max-width: 100%; }
+.trick-cards .card { --card-w: var(--trick-card-w); cursor: default; }
+.trick-empty { font-family: var(--font-display); font-size: clamp(28px, 4vw, 48px); color: rgba(200, 166, 107, 0.22); line-height: 1; }
+.turn-line { min-height: 1.3em; font-size: 13px; color: var(--muted); letter-spacing: 0.03em; }
+.self-shelf { position: absolute; z-index: 5; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; justify-content: center; align-items: center; cursor: pointer; }
+.self-shelf .shelf-cards { width: clamp(140px, 18vw, 240px); }
+.self-shelf-caption { position: absolute; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%); font-size: 10px; letter-spacing: 0.06em; color: var(--muted); white-space: nowrap; pointer-events: none; }
+.thinking-dots::after { content: "…"; display: inline-block; width: 1em; text-align: left; animation: dots 1.2s steps(4, end) infinite; }
+@keyframes dots { 0% { clip-path: inset(0 1em 0 0); } 100% { clip-path: inset(0 0 0 0); } }
+
+.player-dock {
+  flex: 0 0 auto; position: relative; z-index: 7;
+  padding: 4px clamp(10px, 2vw, 24px) calc(8px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, rgba(5, 19, 15, 0.1), rgba(5, 19, 15, 0.9) 22%, #04140f);
+  border-top: 1px solid rgba(200, 166, 107, 0.2);
+}
+.player-dock.my-turn { border-top-color: rgba(200, 166, 107, 0.58); box-shadow: inset 0 1px 0 rgba(200, 166, 107, 0.07); }
+.player-bar { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "id prompt actions"; align-items: center; gap: 4px 14px; min-height: 48px; }
+.player-id { grid-area: id; display: flex; align-items: baseline; gap: 9px; min-width: 0; }
+.player-name { font-family: var(--font-display); font-size: 23px; letter-spacing: 0.1em; color: var(--ivory); }
+.team-tag { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.player-count { font-size: 12px; color: var(--gold); white-space: nowrap; }
+.player-count.low { color: #f0b1a0; }
+.player-prompt { grid-area: prompt; min-height: 1.35em; text-align: center; font-size: 13px; line-height: 1.35; color: var(--muted); letter-spacing: 0.03em; }
+.player-prompt .good { color: var(--gold); }
+.player-prompt .bad { color: #e0a091; }
+.action-bar { grid-area: actions; display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+.action-bar .btn { min-height: 42px; padding: 8px 15px; font-size: 14px; }
+.hand { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: var(--hand-gap); min-height: var(--card-h); padding-top: 4px; }
+.hand-row { position: relative; display: flex; justify-content: center; align-items: flex-end; height: calc(var(--card-h) + 12px); width: 100%; max-width: 100%; }
+.hand-empty { font-family: var(--font-display); color: rgba(200, 166, 107, 0.35); font-size: 22px; padding: 22px 0; }
+
+/* ── 牌 ───────────────────────────────────────────────── */
+.card {
+  --card-h: calc(var(--card-w) * 1.42);
+  flex: 0 0 auto; position: relative; width: var(--card-w); height: var(--card-h);
+  margin: 0; padding: 0; border: 1px solid rgba(45, 35, 22, 0.38); border-radius: calc(var(--card-w) * 0.075);
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.46), rgba(255, 255, 255, 0) 38%),
+    var(--paper);
+  color: var(--card-black);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.23), inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  font-family: var(--font-card);
+  cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.card::before { content: ""; position: absolute; inset: calc(var(--card-w) * 0.045); border: 1px solid rgba(44, 34, 20, 0.13); border-radius: inherit; pointer-events: none; }
+.card.red { color: var(--card-red); }
+.card .card-ranks { position: absolute; left: calc(var(--card-w) * 0.1); top: calc(var(--card-w) * 0.075); display: flex; flex-direction: column; align-items: center; line-height: 0.9; font-weight: 700; }
+.card .card-rank { font-size: calc(var(--card-w) * 0.285); letter-spacing: -0.04em; }
+.card .card-suit { margin-top: calc(var(--card-w) * 0.02); font-size: calc(var(--card-w) * 0.21); }
+.card .card-center { position: absolute; right: calc(var(--card-w) * 0.085); bottom: calc(var(--card-w) * 0.03); font-size: calc(var(--card-w) * 0.49); line-height: 0.9; opacity: 0.9; }
+.card .card-badge { position: absolute; left: calc(var(--card-w) * 0.1); bottom: calc(var(--card-w) * 0.075); font-family: var(--font-body); font-size: calc(var(--card-w) * 0.16); line-height: 1; padding: calc(var(--card-w) * 0.025) calc(var(--card-w) * 0.06); border-radius: 2px; border: 1px solid rgba(123, 38, 29, 0.6); color: var(--red-deep); background: rgba(245, 237, 221, 0.65); }
+.card .card-badge.level { color: #80601f; border-color: rgba(128, 96, 31, 0.55); }
+.card.wild { box-shadow: 0 0 0 1px rgba(200, 166, 107, 0.85), 0 3px 5px rgba(0, 0, 0, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+.card.wild .card-center { color: var(--red-deep); opacity: 0.55; }
+.card.joker { background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 38%),
+    #f2e8d6; }
+.card.joker .joker-svg { display: block; overflow: visible; }
+.card.joker .joker-svg.corner { position: absolute; left: calc(var(--card-w) * 0.085); top: calc(var(--card-w) * 0.06); width: calc(var(--card-w) * 0.36); height: calc(var(--card-w) * 0.45); }
+.card.joker .joker-svg.center { position: absolute; left: 50%; bottom: calc(var(--card-w) * 0.025); width: calc(var(--card-w) * 0.64); height: calc(var(--card-w) * 0.8); transform: translateX(-50%) rotate(-3deg); }
+.card.joker.small .joker-svg { filter: grayscale(1) contrast(1.08) brightness(0.98); }
+.card.selected { transform: translateY(-11px); z-index: 1000; box-shadow: 0 0 0 2px var(--gold), 0 10px 20px rgba(0, 0, 0, 0.32); }
+.card.eligible { box-shadow: 0 0 0 2px rgba(200, 166, 107, 0.85), 0 4px 10px rgba(0, 0, 0, 0.25); }
+.card.ineligible { filter: saturate(0.55) brightness(0.8); }
+.card.locked { cursor: default; }
+.hand .card { cursor: pointer; }
+.hand .card:active { transform: translateY(-3px); }
+.hand .card.selected:active { transform: translateY(-11px); }
+.trick-cards .card, .modal .card { cursor: default; }
+.trick-cards .card { --card-w: var(--trick-card-w); }
+.trick-cards .card .card-badge { font-size: calc(var(--card-w) * 0.16); }
+
+/* ── 弹层与提示 ───────────────────────────────────────── */
+.modal-layer { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(2, 13, 10, 0.74); }
+.modal-layer[hidden] { display: none; }
+.modal {
+  position: relative; width: min(92vw, 720px); max-height: min(88dvh, 900px); overflow: auto; overscroll-behavior: contain;
+  background: linear-gradient(155deg, #143b32 0%, #0c2a24 62%, #081d18 100%);
+  border: 1px solid rgba(200, 166, 107, 0.35); border-radius: 10px;
+  padding: clamp(22px, 4vw, 38px);
+  box-shadow: 0 34px 90px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.035);
+  color: var(--ivory);
+}
+.modal::before { content: ""; position: absolute; inset: 8px; border: 1px solid rgba(200, 166, 107, 0.1); border-radius: 6px; pointer-events: none; }
+.modal-close { position: absolute; right: 14px; top: 11px; z-index: 2; border: 0; background: transparent; color: var(--muted); font-size: 25px; line-height: 1; padding: 6px 9px; cursor: pointer; }
+.modal-close:hover { color: var(--ivory); }
+.modal h2, .modal h3 { font-family: var(--font-display); font-weight: 600; color: var(--ivory); }
+.modal h2 { margin: 0 0 8px; font-size: clamp(26px, 4vw, 38px); letter-spacing: 0.08em; }
+.modal h3 { margin: 24px 0 8px; font-size: 19px; letter-spacing: 0.06em; color: var(--gold); }
+.modal p, .modal li { font-size: 14px; line-height: 1.82; color: #cbd5c8; }
+.modal p { margin: 8px 0; }
+.modal ul { margin: 8px 0; padding-left: 1.1em; }
+.modal li { margin: 3px 0; }
+.modal strong { color: var(--ivory); }
+.modal .modal-kicker { font-size: 12px; letter-spacing: 0.18em; color: var(--muted); margin-bottom: 12px; }
+.modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 26px; }
+.modal .rule-note { border-left: 2px solid rgba(200, 166, 107, 0.45); padding-left: 12px; color: var(--muted); font-size: 13px; }
+.rules-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; }
+.history-modal { width: min(94vw, 820px); max-height: min(88dvh, 900px); display: flex; flex-direction: column; overflow: hidden; }
+.history-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.history-tab { min-height: 34px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); padding: 8px 12px; font-size: 12px; line-height: 1.2; cursor: pointer; touch-action: manipulation; }
+.history-tab.on { border-color: var(--gold); color: #fff4df; background: rgba(200, 166, 107, 0.14); }
+.history-list { flex: 1 1 auto; min-height: 0; overflow: auto; padding-right: 4px; }
+.history-trick + .history-trick { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(200, 166, 107, 0.14); }
+.history-trick-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-family: var(--font-display); font-size: 17px; color: var(--gold); }
+.history-live, .history-ended { font-family: var(--font-body); font-size: 10px; line-height: 1.3; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 7px; white-space: nowrap; }
+.history-live { color: var(--gold); }
+.history-action { padding: 8px 0 8px 10px; border-left: 2px solid rgba(200, 166, 107, 0.2); }
+.history-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 13px; line-height: 1.45; }
+.history-who { color: var(--ivory); }
+.history-what { color: var(--gold); }
+.history-action.pass .history-what { color: var(--muted); }
+.history-cards { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+.history-cards .card { --card-w: clamp(28px, 3vw, 36px); --card-h: calc(var(--card-w) * 1.42); }
+.history-empty { margin: 0; padding: 28px 0; text-align: center; color: var(--muted); font-size: 13px; }
+.history-paused { margin-left: 8px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 999px; font-family: var(--font-body); letter-spacing: 0; font-size: 10px; color: var(--gold); }
+.history-modal .modal-actions { margin-top: 14px; }
+.result-order { display: grid; gap: 6px; margin: 18px 0 4px; }
+.result-row { display: flex; align-items: center; gap: 12px; padding: 7px 10px; border-left: 2px solid rgba(200, 166, 107, 0.22); background: rgba(0, 0, 0, 0.12); font-size: 14px; }
+.result-row .pos { width: 2.8em; color: var(--gold); font-family: var(--font-display); font-size: 17px; }
+.result-row .who { flex: 1; color: var(--ivory); }
+.result-row.our { border-left-color: var(--gold); }
+.result-summary { margin-top: 18px; padding: 14px 16px; border-top: 1px solid var(--line); background: rgba(200, 166, 107, 0.055); }
+.result-summary .big { font-family: var(--font-display); font-size: 24px; color: var(--gold); letter-spacing: 0.06em; }
+.result-summary .sub { font-size: 13px; color: var(--muted); margin-top: 5px; line-height: 1.65; }
+.result-modal .modal-actions { margin-top: 18px; }
+.toast { position: fixed; z-index: 90; left: 50%; top: clamp(12px, 2.2vh, 24px); transform: translate(-50%, -8px); opacity: 0; pointer-events: none; max-width: min(92vw, 700px); padding: 11px 18px; border: 1px solid rgba(200, 166, 107, 0.38); border-radius: 5px; background: rgba(5, 25, 20, 0.96); color: var(--ivory); font-size: 13px; line-height: 1.6; text-align: center; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35); transition: opacity 0.18s ease, transform 0.18s ease; white-space: pre-line; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast .mark { color: var(--gold); }
+
+/* ── 窄屏与手机 ───────────────────────────────────────── */
+@media (max-width: 920px) {
+  .start-body { grid-template-columns: minmax(0, 1fr) minmax(190px, 0.55fr); }
+  .start-title { font-size: clamp(100px, 19vw, 174px); }
+  .start-art { min-height: 300px; }
+  .level-caption { font-size: 11px; }
+}
+@media (max-width: 760px) {
+  .start-screen { padding: 20px 22px 18px; }
+  .start-head { align-items: center; }
+  .start-edition { font-size: 10px; letter-spacing: 0.14em; }
+  .start-body { display: block; position: relative; padding-top: 7vh; }
+  .start-copy { max-width: none; position: relative; z-index: 4; }
+  .start-title { font-size: clamp(112px, 36vw, 170px); line-height: 0.84; margin-bottom: 0.14em; }
+  .start-lead { font-size: 15px; line-height: 1.8; margin-bottom: 26px; max-width: 22em; }
+  .start-actions { position: relative; z-index: 5; gap: 9px; }
+  .start-actions .btn { min-height: 48px; padding: 11px 19px; font-size: 15px; }
+  .start-meta { margin-top: 17px; font-size: 11px; letter-spacing: 0.07em; }
+  .start-art { position: absolute; z-index: 2; right: -44px; top: auto; bottom: -8px; width: 268px; height: 310px; min-height: 0; opacity: 0.92; pointer-events: none; }
+  .art-ring { width: 240px; right: 4px; top: 47%; }
+  .art-seal { right: 22px; top: 2%; width: 66px; font-size: 38px; }
+  .hero-card { --hero-w: 88px; }
+  .start-waves { height: 34%; opacity: 0.85; }
+  .start-foot { font-size: 12px; letter-spacing: 0.1em; }
+
+  .topbar { grid-template-columns: 1fr auto; grid-template-areas: "brand actions" "level level"; row-gap: 6px; padding: 8px 12px 7px; gap: 4px 10px; }
+  .brand-lockup { grid-area: brand; gap: 8px; }
+  .brand-word { font-size: 15px; letter-spacing: 0.1em; }
+  .seal-small { width: 26px; height: 26px; font-size: 15px; }
+  .top-actions { grid-area: actions; gap: 2px; }
+  .text-btn { font-size: 11px; padding: 5px 5px; }
+  .sound-panel { right: 8px; top: calc(100% + 4px); width: min(304px, calc(100vw - 16px)); padding: 12px 14px 10px; }
+  .sound-panel-title { font-size: 17px; }
+  .sound-label { font-size: 13px; }
+  .sound-desc { font-size: 10px; }
+  .switch-btn { min-height: 32px; min-width: 48px; padding: 5px 9px; }
+  .level-plaque { grid-area: level; justify-self: center; gap: 8px; }
+  .level-caption { font-size: 10px; letter-spacing: 0.08em; }
+  .level-current { font-size: 23px; }
+  .team-level { font-size: 10px; gap: 4px; }
+  .team-level b { font-size: 15px; }
+  .level-divider { height: 16px; }
+  .table-wrap { padding: 6px 7px 0; }
+  .table-felt { border-radius: 11px; }
+  .table-felt::before { inset: 6px; border-radius: 7px; }
+  .seat { padding: 5px 7px; gap: 6px; border-radius: 8px; }
+  .seat .avatar { width: 28px; height: 28px; font-size: 14px; }
+  .seat-name { font-size: 11px; }
+  .seat-meta { font-size: 9px; }
+  .seat-mark { font-size: 9px; padding: 1px 4px; }
+  .seat { cursor: pointer; }
+  .seat-shelf { top: calc(100% + 5px); }
+  .seat-shelf .shelf-cards { width: 132px; }
+  .seat-shelf .card, .self-shelf .card { --card-w: 21px; --card-h: calc(21px * 1.42); }
+  .self-shelf { bottom: 7px; }
+  .self-shelf .shelf-cards { width: 178px; }
+  .seat-top { top: 8px; }
+  .seat-left { left: 7px; top: 80px; transform: none; }
+  .seat-right { right: 7px; top: 80px; transform: none; }
+  .center-area { top: 56%; width: 90%; gap: 4px; }
+  .trick-caption { font-size: 11px; }
+  .turn-line { font-size: 11px; }
+  .trick-cards { --trick-card-w: 34px; }
+  .felt-mark { font-size: 64vw; top: 47%; }
+  .player-dock { padding: 3px 10px calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .player-bar { grid-template-columns: 1fr auto; grid-template-areas: "id actions" "prompt prompt"; gap: 2px 8px; min-height: 46px; }
+  .team-tag { display: none; }
+  .player-name { font-size: 20px; }
+  .player-prompt { text-align: left; font-size: 11px; min-height: 1.3em; }
+  .action-bar { gap: 4px; }
+  .action-bar .btn { min-height: 38px; padding: 6px 11px; font-size: 12px; }
+  .hand { --hand-gap: 5px; padding-top: 3px; }
+  .hand-row { height: calc(var(--card-h) + 11px); }
+  .modal { padding: 22px 20px 20px; border-radius: 8px; }
+  .modal-close { right: 8px; top: 6px; font-size: 23px; }
+  .modal h3 { margin-top: 20px; font-size: 17px; }
+  .modal p, .modal li { font-size: 13px; line-height: 1.75; }
+  .modal-actions { margin-top: 20px; }
+  .rules-columns { grid-template-columns: 1fr; }
+  .history-modal { width: 94vw; padding: 20px 14px 16px; }
+  .history-tabs { gap: 5px; margin-bottom: 10px; }
+  .history-tab { padding: 7px 10px; font-size: 11px; }
+  .history-trick-head { font-size: 15px; }
+  .history-meta { font-size: 12px; }
+  .history-cards .card { --card-w: 26px; --card-h: calc(26px * 1.42); }
+}
+@media (max-width: 700px) {
+  :root { --card-w: 52px; }
+}
+@media (max-width: 420px) {
+  :root { --card-w: 49px; }
+  .start-lead { max-width: 21em; }
+  .player-bar { grid-template-columns: minmax(0, 1fr) auto; }
+  .player-count { font-size: 11px; }
+  .action-bar .btn { padding: 6px 9px; font-size: 11px; }
+}
+@media (max-width: 380px) {
+  :root { --card-w: 45px; }
+  .action-bar .btn { min-height: 36px; padding: 5px 8px; font-size: 11px; }
+  .player-name { font-size: 18px; }
+}
+@media (max-height: 700px) and (max-width: 760px) {
+  .start-body { padding-top: 3vh; }
+  .start-lead { margin-bottom: 16px; line-height: 1.65; }
+  .start-meta { margin-top: 10px; }
+  .start-art { display: block; width: 210px; height: 235px; right: -28px; bottom: -2px; opacity: 0.88; }
+  .start-art .art-ring { width: 184px; }
+  .start-art .art-seal { width: 52px; font-size: 29px; right: 16px; top: 0; }
+  .start-art .hero-card { --hero-w: 68px; }
+  .seat-left, .seat-right { top: 8px; transform: none; }
+  .seat-shelf { width: 100%; }
+  .seat-shelf .shelf-cards { width: 100%; }
+  .seat-role { display: none; }
+  .seat { padding: 4px 6px; gap: 5px; }
+  .seat .avatar { width: 24px; height: 24px; font-size: 12px; }
+  .seat-name { font-size: 10px; }
+  .seat-meta { font-size: 8px; }
+  .seat-mark { font-size: 8px; padding: 0 3px; }
+  .center-area { top: 57%; }
+  .player-prompt { font-size: 10px; }
+}
+@media (max-height: 600px) and (max-width: 760px) {
+  .start-art { display: none; }
+}
+@media (max-height: 700px) and (min-width: 761px) {
+  .center-area { top: 57%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="startScreen" class="screen start-screen">
+    <svg class="start-waves" viewBox="0 0 1440 520" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M-20 330 C 180 270 300 390 520 330 S 880 250 1080 335 S 1330 410 1470 330" fill="none" stroke="#c8a66b" stroke-opacity=".16" stroke-width="1"/>
+      <path d="M-20 390 C 180 330 300 450 520 390 S 880 310 1080 395 S 1330 470 1470 390" fill="none" stroke="#c8a66b" stroke-opacity=".11" stroke-width="1"/>
+      <path d="M-20 450 C 180 390 300 510 520 450 S 880 370 1080 455 S 1330 530 1470 450" fill="none" stroke="#c8a66b" stroke-opacity=".08" stroke-width="1"/>
+    </svg>
+    <header class="start-head">
+      <div class="brand-lockup"><span class="seal seal-small">淮</span><span class="brand-word">淮上牌局</span></div>
+      <span class="start-edition">双副牌 · 四人结伴</span>
+    </header>
+    <div class="start-body">
+      <div class="start-copy">
+        <h1 class="start-title">掼蛋</h1>
+        <p class="start-lead">两副牌，四个人，对家为伍。<br>从 <strong>2</strong> 一路打到 <strong>A</strong>，先过 A 的一队获胜。</p>
+        <div class="start-actions">
+          <button class="btn btn-primary btn-large" id="startBtn">入座开牌</button>
+          <button class="btn btn-ghost btn-large" id="startRulesBtn">牌桌规矩</button>
+        </div>
+        <p class="start-meta">单机对局 · 三家 AI · 无需联网</p>
+      </div>
+      <div class="start-art" aria-hidden="true">
+        <div class="art-ring"></div>
+        <div class="art-seal">掼</div>
+        <div class="hero-card hc1"><span class="hc-corner"><b>A</b><i>♠</i></span></div>
+        <div class="hero-card hc2"><span class="hc-corner"><b>2</b><i>♥</i></span></div>
+        <div class="hero-card hc3 back"><span class="hc-corner"><b>K</b><i>♣</i></span></div>
+        <div class="hero-card hc4 back"><span class="hc-corner"><b>Q</b><i>♦</i></span></div>
+      </div>
+    </div>
+    <footer class="start-foot">运河边的风，牌桌上的局。</footer>
+  </section>
+
+  <section id="gameScreen" class="screen game-screen" hidden>
+    <header class="topbar">
+      <div class="brand-lockup"><span class="seal seal-small">淮</span><span class="brand-word">淮上牌局</span></div>
+      <div class="level-plaque">
+        <span class="level-caption">本局打</span><span class="level-current" id="currentLevel">2</span>
+        <span class="level-divider"></span>
+        <span class="team-level our"><span>我方</span><b id="teamLevel0">2</b></span>
+        <span class="team-level them"><span>对方</span><b id="teamLevel1">2</b></span>
+      </div>
+      <div class="top-actions">
+        <button class="text-btn" id="rulesBtn">牌桌规矩</button>
+        <button class="text-btn" id="historyBtn" type="button" title="本局出牌记录">记录</button>
+        <button class="text-btn" id="newGameBtn">新开一局</button>
+        <button class="text-btn" id="soundBtn" type="button" aria-expanded="false" aria-controls="soundPanel">声音</button>
+      </div>
+      <div class="sound-panel" id="soundPanel" hidden role="group" aria-label="声音设置">
+        <div class="sound-panel-title">声音</div>
+        <div class="sound-row">
+          <div class="sound-copy"><span class="sound-label">背景音乐</span><span class="sound-desc">轻快拨弦小曲，每次新开整场换一首</span></div>
+          <button type="button" class="switch-btn" id="musicToggle" role="switch" aria-checked="true" aria-label="背景音乐">开</button>
+        </div>
+        <div class="sound-row">
+          <div class="sound-copy"><span class="sound-label">操作音效</span><span class="sound-desc">选牌、出牌、进贡、结算</span></div>
+          <button type="button" class="switch-btn" id="sfxToggle" role="switch" aria-checked="true" aria-label="操作音效">开</button>
+        </div>
+        <p class="sound-note">背景音乐在首次开牌后播放；每次新开一整场会在后台换新的一首，继续下一小局不换。开关会尽量保存在本机浏览器。</p>
+      </div>
+    </header>
+    <main class="table-wrap">
+      <div class="table-felt" id="tableFelt">
+        <div class="felt-mark" aria-hidden="true">淮</div>
+        <div class="seat seat-top" id="seat2"></div>
+        <div class="seat seat-right" id="seat1"></div>
+        <div class="seat seat-left" id="seat3"></div>
+        <div class="center-area">
+          <div class="trick-caption" id="trickLabel">等待开局</div>
+          <div class="trick-cards" id="trickCards"></div>
+          <div class="turn-line" id="turnStatus">牌局准备中</div>
+        </div>
+        <div class="self-shelf" id="selfShelf" data-history-seat="0" title="查看本局出牌记录" hidden></div>
+      </div>
+    </main>
+    <section class="player-dock" id="playerDock">
+      <div class="player-bar">
+        <div class="player-id">
+          <span class="player-name">你</span>
+          <span class="team-tag" id="teamTag">与 对家 同队</span>
+          <span class="player-count" id="playerCount">27 张</span>
+        </div>
+        <div class="player-prompt" id="playerPrompt" aria-live="polite"></div>
+        <div class="action-bar" id="actionBar"></div>
+      </div>
+      <div class="hand" id="hand" aria-label="你的手牌"></div>
+    </section>
+  </section>
+  <div id="modalLayer" class="modal-layer" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</div>
+<script>/* 掼蛋单机规则引擎 —— 纯逻辑，无 DOM 依赖。
+ * 规则以常见竞技掼蛋为基础：
+ * - 双副牌 108 张，四人结对，逆时针出牌；
+ * - 级牌：大小王 > 红桃/其他级牌 > A > K ... > 2；级牌在顺子、三连对、钢板中按自然点数；
+ * - 红桃级牌为百搭（逢人配），不能当大小王；
+ * - 炸弹：四大天王 > 6 张及以上炸弹 > 同花顺 > 5 张炸弹 > 4 张炸弹 > 一般牌型；
+ * - 升级：头游一方的搭档为二游 +3、三游 +2、末游 +1；
+ * - A 必打：打 A 的一方头游且搭档不是末游才算过 A，否则继续打 A；封顶 A，不跳过。
+ * 牌值：2..14=A，15=小王，16=大王。花色：0 黑桃、1 红桃、2 梅花、3 方块。
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.GuandanLogic = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const SUITS = ['♠', '♥', '♣', '♦'];
+  const SUIT_NAMES = ['黑桃', '红桃', '梅花', '方块'];
+  const RANK_LABEL = {
+    2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8', 9: '9',
+    10: '10', 11: 'J', 12: 'Q', 13: 'K', 14: 'A', 15: '小王', 16: '大王',
+  };
+  const MOVE_NAMES = {
+    single: '单张', pair: '对子', triple: '三同张', fullhouse: '三带对',
+    straight: '顺子', pairseq: '三连对', steel: '钢板', bomb: '炸弹',
+    straightflush: '同花顺', jokerbomb: '四大天王',
+  };
+  const NORMAL_TYPES = ['single', 'pair', 'triple', 'fullhouse', 'straight', 'pairseq', 'steel'];
+  const JOKER_SMALL = 15;
+  const JOKER_BIG = 16;
+  const ACE = 14;
+
+  function range(start, n) {
+    return Array.from({ length: n }, (_, i) => start + i);
+  }
+  // A 可作 1 或 14；低顺 A2345 与高顺 10JQKA 都合法，其它窗口按自然点数。
+  const STRAIGHT_WINDOWS = range(1, 10).map((s) => range(s, 5));
+  const PAIRSEQ_WINDOWS = range(1, 12).map((s) => range(s, 3));
+  const STEEL_WINDOWS = range(1, 13).map((s) => range(s, 2));
+
+  function isJoker(card) {
+    return card.rank >= JOKER_SMALL;
+  }
+  function isWild(card, level) {
+    return card.suit === 1 && card.rank === level;
+  }
+  function cardPower(card, level) {
+    if (card.rank === JOKER_SMALL) return 16;
+    if (card.rank === JOKER_BIG) return 17;
+    if (card.rank === level) return 15;
+    return card.rank;
+  }
+  function rankPower(rank, level) {
+    if (rank === JOKER_SMALL) return 16;
+    if (rank === JOKER_BIG) return 17;
+    if (rank === level) return 15;
+    return rank;
+  }
+  function cardText(card) {
+    if (card.rank >= JOKER_SMALL) return RANK_LABEL[card.rank];
+    return SUITS[card.suit] + RANK_LABEL[card.rank];
+  }
+  function rankText(rank) {
+    if (rank === 1) return 'A';
+    return RANK_LABEL[rank] || String(rank);
+  }
+
+  function makeDeck() {
+    const cards = [];
+    let n = 0;
+    for (let deck = 0; deck < 2; deck++) {
+      for (let suit = 0; suit < 4; suit++) {
+        for (let rank = 2; rank <= ACE; rank++) {
+          cards.push({ id: 'c' + (n++), deck, rank, suit });
+        }
+      }
+      cards.push({ id: 'c' + (n++), deck, rank: JOKER_SMALL, suit: -1 });
+      cards.push({ id: 'c' + (n++), deck, rank: JOKER_BIG, suit: -1 });
+    }
+    return cards;
+  }
+
+  function shuffle(cards, rng) {
+    const arr = cards.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+  function sortHand(cards, level) {
+    return cards.slice().sort((a, b) => {
+      const pa = cardPower(a, level);
+      const pb = cardPower(b, level);
+      if (pa !== pb) return pb - pa;
+      if (a.rank !== b.rank) return b.rank - a.rank;
+      return a.suit - b.suit;
+    });
+  }
+  function dealHands(level, rng) {
+    const deck = shuffle(makeDeck(), rng || Math.random);
+    const hands = [[], [], [], []];
+    for (let i = 0; i < deck.length; i++) hands[i % 4].push(deck[i]);
+    for (let s = 0; s < 4; s++) hands[s] = sortHand(hands[s], level);
+    return hands;
+  }
+
+  function sortByPower(cards, level) {
+    return cards.slice().sort((a, b) => cardPower(a, level) - cardPower(b, level));
+  }
+
+  // ── 牌型识别 ──────────────────────────────────────────────────────────────
+  function bombCategory(move) {
+    if (!move) return 0;
+    if (move.type === 'jokerbomb') return 1000;
+    if (move.type === 'straightflush') return 3;
+    if (move.type === 'bomb') {
+      if (move.cards.length === 4) return 1;
+      if (move.cards.length === 5) return 2;
+      return move.cards.length - 2; // 6 张 → 4，7 张 → 5...
+    }
+    return 0;
+  }
+  function isBombLike(move) {
+    return bombCategory(move) > 0;
+  }
+  function normalTypeOrder(type) {
+    return NORMAL_TYPES.indexOf(type);
+  }
+
+  function makeMove(type, cards, rank, rankKey, extra) {
+    const move = {
+      type,
+      cards: cards.slice(),
+      size: cards.length,
+      rank,
+      rankKey,
+      name: MOVE_NAMES[type],
+      wildCount: (extra && extra.level != null)
+        ? cards.filter((c) => isWild(c, extra.level)).length
+        : (extra && extra.wildCount) || 0,
+    };
+    if (extra) {
+      for (const k of Object.keys(extra)) {
+        if (k !== 'level') move[k] = extra[k];
+      }
+    }
+    return move;
+  }
+
+  function pickBestMove(candidates) {
+    if (!candidates.length) return null;
+    return candidates.slice().sort((a, b) => {
+      const ca = bombCategory(a);
+      const cb = bombCategory(b);
+      if (ca !== cb) return cb - ca;
+      if (ca === 0) {
+        const ta = normalTypeOrder(a.type);
+        const tb = normalTypeOrder(b.type);
+        if (ta !== tb) return ta - tb;
+      }
+      if (a.rank !== b.rank) return b.rank - a.rank;
+      // 同一牌型的同点解释，优先少用百搭的（自然组合）
+      if (a.wildCount !== b.wildCount) return a.wildCount - b.wildCount;
+      return 0;
+    })[0];
+  }
+
+  function mapRankToWindow(rank, window) {
+    if (rank >= JOKER_SMALL) return null;
+    if (rank === ACE) {
+      if (window.includes(1)) return 1;
+      if (window.includes(ACE)) return ACE;
+      return null;
+    }
+    return window.includes(rank) ? rank : null;
+  }
+
+  function sequenceFits(naturals, wildCount, window, perRank) {
+    const counts = new Map();
+    for (const c of naturals) {
+      const mapped = mapRankToWindow(c.rank, window);
+      if (mapped == null) return false;
+      const n = (counts.get(mapped) || 0) + 1;
+      if (n > perRank) return false;
+      counts.set(mapped, n);
+    }
+    return naturals.length + wildCount === window.length * perRank;
+  }
+
+  /**
+   * 识别一组牌的最佳合法牌型。有歧义时选更强的解释（炸弹/同花顺优先，其次同类型更大点数）。
+   * 返回 null 表示不合法。
+   */
+  function identifyMove(cards, level) {
+    if (!Array.isArray(cards) || cards.length === 0) return null;
+    const ids = new Set(cards.map((c) => c.id));
+    if (ids.size !== cards.length) return null;
+    const n = cards.length;
+    const wilds = cards.filter((c) => isWild(c, level));
+    const naturals = cards.filter((c) => !isWild(c, level));
+    const W = wilds.length;
+    const natCount = new Map();
+    for (const c of naturals) natCount.set(c.rank, (natCount.get(c.rank) || 0) + 1);
+    const candidates = [];
+    const add = (type, rank, rankKey, extra) => {
+      candidates.push(makeMove(type, cards, rank, rankKey, { level, ...(extra || {}) }));
+    };
+
+    if (n === 1) {
+      const c = cards[0];
+      add('single', cardPower(c, level), c.rank);
+    }
+
+    if (n === 2) {
+      if (naturals.length === 0) {
+        // 两张百搭可组任意对子；取最大（级牌对）解释
+        add('pair', 15, level);
+      } else if (naturals.length === 1) {
+        if (W === 1 && naturals[0].rank < JOKER_SMALL) add('pair', rankPower(naturals[0].rank, level), naturals[0].rank);
+      } else if (naturals.length === 2 && W === 0) {
+        if (naturals[0].rank === naturals[1].rank) {
+          add('pair', rankPower(naturals[0].rank, level), naturals[0].rank);
+        }
+      }
+    }
+
+    if (n === 3) {
+      if (naturals.length > 0 && naturals.every((c) => c.rank === naturals[0].rank)) {
+        const r = naturals[0].rank;
+        if (r < JOKER_SMALL && naturals.length + W === 3) {
+          add('triple', rankPower(r, level), r);
+        }
+      }
+    }
+
+    if (n === 5) {
+      // 三带对：三同张（2..A）+ 对子（2..A 或对王）；百搭只能补非王牌
+      for (let t = 2; t <= ACE; t++) {
+        const ct = natCount.get(t) || 0;
+        if (ct > 3) continue;
+        for (let p = 2; p <= JOKER_BIG; p++) {
+          if (p === t) continue;
+          const cp = natCount.get(p) || 0;
+          if (p >= JOKER_SMALL) {
+            if (cp !== 2) continue;
+            if (ct + cp + W !== 5) continue;
+            if (ct > 3) continue;
+          } else {
+            if (cp > 2) continue;
+            if (ct + cp + W !== 5) continue;
+            if (cp < 2 && W < 2 - cp) continue;
+          }
+          if (ct < 3 && W < 3 - ct) continue;
+          // 所有自然牌都只能在这两个点数里
+          let other = false;
+          for (const r of natCount.keys()) if (r !== t && r !== p) other = true;
+          if (other) continue;
+          const needT = Math.max(0, 3 - ct);
+          const needP = p >= JOKER_SMALL ? 0 : Math.max(0, 2 - cp);
+          if (needT + needP !== W) continue;
+          add('fullhouse', rankPower(t, level), t, { tripleRank: t, pairRank: p });
+        }
+      }
+    }
+
+    if (n === 5) {
+      for (const window of STRAIGHT_WINDOWS) {
+        if (sequenceFits(naturals, W, window, 1)) {
+          const top = window[window.length - 1];
+          add('straight', top, top, { window: window.slice() });
+        }
+      }
+    }
+
+    if (n === 6) {
+      for (const window of PAIRSEQ_WINDOWS) {
+        if (sequenceFits(naturals, W, window, 2)) {
+          const top = window[window.length - 1];
+          add('pairseq', top, top, { window: window.slice() });
+        }
+      }
+      for (const window of STEEL_WINDOWS) {
+        if (sequenceFits(naturals, W, window, 3)) {
+          const top = window[window.length - 1];
+          add('steel', top, top, { window: window.slice() });
+        }
+      }
+    }
+
+    if (n >= 4) {
+      if (n === 4 && W === 0 && naturals.length === 4 && naturals.every((c) => c.rank >= JOKER_SMALL)) {
+        const sm = naturals.filter((c) => c.rank === JOKER_SMALL).length;
+        const bg = naturals.filter((c) => c.rank === JOKER_BIG).length;
+        if (sm === 2 && bg === 2) add('jokerbomb', 1000, JOKER_BIG);
+      }
+      // 普通炸弹：全是同一非王点数的自然牌，百搭补足；不允许把王当普通牌
+      let ok = true;
+      let rank = null;
+      for (const c of cards) {
+        if (isWild(c, level)) continue;
+        if (c.rank >= JOKER_SMALL) { ok = false; break; }
+        if (rank == null) rank = c.rank;
+        else if (c.rank !== rank) { ok = false; break; }
+      }
+      if (ok && rank != null && n <= 10) {
+        add('bomb', rankPower(rank, level), rank, { bombSize: n });
+      }
+    }
+
+    if (n === 5 && naturals.length > 0) {
+      const suit = naturals[0].suit;
+      if (naturals.every((c) => !isJoker(c) && c.suit === suit)) {
+        for (const window of STRAIGHT_WINDOWS) {
+          if (sequenceFits(naturals, W, window, 1)) {
+            const top = window[window.length - 1];
+            add('straightflush', top, top, { window: window.slice(), suit });
+          }
+        }
+      }
+    }
+
+    return pickBestMove(candidates);
+  }
+
+  function beats(a, b) {
+    if (!a) return false;
+    if (!b) return true;
+    const ca = bombCategory(a);
+    const cb = bombCategory(b);
+    if (ca > 0 || cb > 0) {
+      if (ca === 0) return false;
+      if (cb === 0) return true;
+      if (ca !== cb) return ca > cb;
+      return a.rank > b.rank;
+    }
+    if (a.type !== b.type) return false;
+    return a.rank > b.rank;
+  }
+
+  function moveDescription(move) {
+    if (!move) return '';
+    if (move.type === 'jokerbomb') return move.name;
+    if (move.type === 'bomb') return `${move.name} · ${rankText(move.rankKey)}`;
+    if (move.type === 'straightflush') return `${move.name} · ${rankText(move.rankKey)}高`;
+    if (move.type === 'straight' || move.type === 'pairseq' || move.type === 'steel') {
+      return `${move.name} · ${rankText(move.rankKey)}高`;
+    }
+    return `${move.name} · ${rankText(move.rankKey)}`;
+  }
+
+  // ── 从手牌生成候选牌型（AI/提示用） ──────────────────────────────────────
+  function allMoves(hand, level) {
+    const wilds = hand.filter((c) => isWild(c, level));
+    const naturals = hand.filter((c) => !isWild(c, level));
+    const byRank = new Map();
+    for (const c of naturals) {
+      if (!byRank.has(c.rank)) byRank.set(c.rank, []);
+      byRank.get(c.rank).push(c);
+    }
+    const W = wilds.length;
+    const seen = new Set();
+    const moves = [];
+    const add = (cards) => {
+      if (!cards || cards.length === 0) return;
+      const ids = cards.map((c) => c.id).sort().join(',');
+      if (seen.has(ids)) return;
+      seen.add(ids);
+      const move = identifyMove(cards, level);
+      if (move) moves.push(move);
+    };
+    const takeNatural = (rank, k) => (byRank.get(rank) || []).slice(0, k);
+
+    // 单张：保留每一张不同牌（方便策略上选择自然牌/百搭）
+    for (const c of hand) add([c]);
+
+    // 对子
+    for (let r = 2; r <= JOKER_BIG; r++) {
+      const g = byRank.get(r) || [];
+      if (g.length >= 2) add(g.slice(0, 2));
+      if (r < JOKER_SMALL && g.length >= 1 && W >= 1) add([g[0], wilds[0]]);
+    }
+    if (W >= 2) add([wilds[0], wilds[1]]);
+
+    // 三同张
+    for (let r = 2; r <= ACE; r++) {
+      const g = byRank.get(r) || [];
+      if (g.length >= 3) add(g.slice(0, 3));
+      else if (g.length === 2 && W >= 1) add([g[0], g[1], wilds[0]]);
+      else if (g.length === 1 && W >= 2) add([g[0], wilds[0], wilds[1]]);
+    }
+
+    // 三带对
+    for (let t = 2; t <= ACE; t++) {
+      const gt = byRank.get(t) || [];
+      const ct = gt.length;
+      if (ct === 0 || ct > 3) {
+        if (ct === 0) continue;
+      }
+      const ctUse = Math.min(3, ct);
+      const needT = 3 - ctUse;
+      if (needT > W) continue;
+      for (let p = 2; p <= JOKER_BIG; p++) {
+        if (p === t) continue;
+        const gp = byRank.get(p) || [];
+        const cp = gp.length;
+        let cpUse;
+        let needP;
+        if (p >= JOKER_SMALL) {
+          if (cp < 2) continue;
+          cpUse = 2;
+          needP = 0;
+        } else {
+          cpUse = Math.min(2, cp);
+          needP = 2 - cpUse;
+        }
+        if (needT + needP > W) continue;
+        const cards = [
+          ...gt.slice(0, ctUse),
+          ...gp.slice(0, cpUse),
+          ...wilds.slice(0, needT + needP),
+        ];
+        if (cards.length === 5) add(cards);
+      }
+    }
+
+    // 顺子 / 同花顺 / 三连对 / 钢板
+    function addSequence(window, perRank, suit) {
+      const picked = [];
+      let needWild = 0;
+      for (const slot of window) {
+        const requiredCards = perRank;
+        let have = 0;
+        for (const c of naturals) {
+          if (c.rank >= JOKER_SMALL) continue;
+          if (suit != null && c.suit !== suit) continue;
+          if (mapRankToWindow(c.rank, window) === slot) {
+            picked.push(c);
+            have++;
+            if (have === requiredCards) break;
+          }
+        }
+        if (have < requiredCards) needWild += requiredCards - have;
+      }
+      if (needWild > W) return;
+      add([...picked, ...wilds.slice(0, needWild)]);
+    }
+    for (const window of STRAIGHT_WINDOWS) addSequence(window, 1, null);
+    for (const window of STRAIGHT_WINDOWS) {
+      for (let suit = 0; suit < 4; suit++) addSequence(window, 1, suit);
+    }
+    for (const window of PAIRSEQ_WINDOWS) addSequence(window, 2, null);
+    for (const window of STEEL_WINDOWS) addSequence(window, 3, null);
+
+    // 炸弹（4 张及以上），以及四大天王
+    for (let r = 2; r <= ACE; r++) {
+      const g = byRank.get(r) || [];
+      const max = Math.min(10, g.length + W);
+      for (let n = 4; n <= max; n++) {
+        const usedNatural = Math.min(n, g.length);
+        const usedWild = n - usedNatural;
+        if (usedWild > W) continue;
+        add([...g.slice(0, usedNatural), ...wilds.slice(0, usedWild)]);
+      }
+    }
+    if (naturals.length >= 4 && W === 0) {
+      const jokers = naturals.filter((c) => c.rank >= JOKER_SMALL);
+      if (jokers.length === 4) add(jokers);
+    }
+    return moves;
+  }
+
+  function legalMoves(hand, level, topPlay) {
+    const all = allMoves(hand, level);
+    return topPlay ? all.filter((m) => beats(m, topPlay)) : all;
+  }
+
+  // ── AI ───────────────────────────────────────────────────────────────────
+  function moveCost(move, handBefore, level) {
+    const cards = move.cards;
+    if (cards.length === handBefore.length) return -5000;
+    let sum = 0;
+    let max = 0;
+    for (const c of cards) {
+      const p = cardPower(c, level);
+      sum += p;
+      if (p > max) max = p;
+    }
+    let cost = max * 0.45 + (sum / cards.length) * 0.15 - cards.length * 0.9;
+    cost += move.wildCount * 18;
+    const cat = bombCategory(move);
+    if (cat > 0) {
+      if (move.type === 'jokerbomb') cost += 220;
+      else if (move.type === 'straightflush') cost += 28;
+      else cost += 18 + (cards.length - 4) * 3;
+    } else {
+      cost += ({ single: 0, pair: 1.4, triple: 2.2, fullhouse: 3.5, straight: 2.8, pairseq: 3.6, steel: 3.6 }[move.type] || 0);
+    }
+    const beforeCounts = new Map();
+    for (const c of handBefore) {
+      if (isWild(c, level)) continue;
+      beforeCounts.set(c.rank, (beforeCounts.get(c.rank) || 0) + 1);
+    }
+    const useCounts = new Map();
+    for (const c of cards) {
+      if (isWild(c, level)) continue;
+      useCounts.set(c.rank, (useCounts.get(c.rank) || 0) + 1);
+    }
+    for (const [rank, used] of useCounts) {
+      const total = beforeCounts.get(rank) || 0;
+      if (total >= 4 && used < total) cost += 16 + (total >= 5 ? 6 : 0);
+      else if (total === 3 && used < 3) cost += 3.5;
+      else if (total === 2 && used < 2) cost += 2.0;
+    }
+    return cost;
+  }
+
+  function chooseAIMove(engine, seat, options) {
+    const opts = options || {};
+    const hand = engine.hands[seat];
+    if (!hand || hand.length === 0) return null;
+    const top = engine.topPlay;
+    const moves = legalMoves(hand, engine.currentLevel, top);
+    if (!moves.length) return null;
+    const level = engine.currentLevel;
+    const cheapest = (list) => list.slice().sort((a, b) => moveCost(a, hand, level) - moveCost(b, hand, level))[0];
+    if (!top) return cheapest(moves);
+
+    const forcePlay = !!opts.forcePlay;
+    const partner = (seat + 2) % 4;
+    const topPlayer = engine.topPlayer;
+    const emptying = moves.filter((m) => m.cards.length === hand.length);
+    if (topPlayer === partner && !forcePlay) {
+      return emptying.length ? cheapest(emptying) : null;
+    }
+    if (emptying.length) return cheapest(emptying);
+    const normal = moves.filter((m) => !isBombLike(m));
+    if (normal.length) return cheapest(normal);
+    if (forcePlay) return cheapest(moves);
+
+    const opponents = [0, 1, 2, 3].filter((s) => s !== seat && s % 2 !== seat % 2);
+    const oppMin = Math.min(...opponents.map((s) => (engine.hands[s] ? engine.hands[s].length : 99)));
+    const topOut = topPlayer != null && !engine.active[topPlayer];
+    const urgent = oppMin <= 5 || hand.length <= 6 || topOut || isBombLike(top);
+    return urgent ? cheapest(moves) : null;
+  }
+
+  function eligibleReturnCards(hand, level) {
+    return hand.filter((c) => cardPower(c, level) <= 10);
+  }
+  function fallbackReturnCard(hand, level) {
+    const sorted = sortByPower(hand, level);
+    return sorted.length ? sorted[0] : null;
+  }
+  function chooseTributeCard(hand, level) {
+    const pool = hand.filter((c) => !isWild(c, level));
+    const sorted = (pool.length ? pool : hand).slice().sort((a, b) => {
+      const d = cardPower(b, level) - cardPower(a, level);
+      if (d !== 0) return d;
+      return b.rank - a.rank;
+    });
+    return sorted[0] || null;
+  }
+
+  // ── 对局引擎 ─────────────────────────────────────────────────────────────
+  class Engine {
+    constructor(options) {
+      const opts = options || {};
+      this.rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
+      this.phase = 'idle';
+      this.teamLevels = [2, 2];
+      this.currentLevel = 2;
+      this.handNumber = 0;
+      this.hands = [[], [], [], []];
+      this.active = [true, true, true, true];
+      this.finishOrder = [];
+      this.turn = null;
+      this.topPlay = null;
+      this.topPlayer = null;
+      this.passers = new Set();
+      this.roundResult = null;
+      this.tributePlan = null;
+      this.lastTribute = null;
+      this.gameOver = false;
+      this.winnerTeam = null;
+    }
+
+    teamOf(seat) { return seat % 2; }
+    partnerOf(seat) { return (seat + 2) % 4; }
+
+    nextActive(fromSeat) {
+      for (let i = 1; i <= 4; i++) {
+        const s = (fromSeat + i) % 4;
+        if (this.active[s]) return s;
+      }
+      return null;
+    }
+
+    newMatch() {
+      this.teamLevels = [2, 2];
+      this.currentLevel = 2;
+      this.handNumber = 0;
+      this.finishOrder = [];
+      this.roundResult = null;
+      this.tributePlan = null;
+      this.lastTribute = null;
+      this.gameOver = false;
+      this.winnerTeam = null;
+      return this.beginHand(true, null);
+    }
+
+    beginHand(first, prevOrder) {
+      this.handNumber += 1;
+      this.hands = dealHands(this.currentLevel, this.rng);
+      this.active = [true, true, true, true];
+      this.finishOrder = [];
+      this.topPlay = null;
+      this.topPlayer = null;
+      this.passers = new Set();
+      this.roundResult = null;
+      this.tributePlan = null;
+      this.lastTribute = null;
+      this.turn = null;
+      if (first) {
+        this.turn = Math.floor(this.rng() * 4) % 4;
+        this.phase = 'play';
+        return { type: 'play', leader: this.turn };
+      }
+      const plan = this.computeTributePlan(prevOrder, this.currentLevel);
+      this.tributePlan = plan;
+      if (plan.resist || plan.payments.length === 0) {
+        this.turn = plan.leader;
+        this.phase = 'play';
+        return { type: 'play', leader: this.turn, plan };
+      }
+      this.phase = 'tribute';
+      return { type: 'tribute', plan };
+    }
+
+    beginNextHand() {
+      if (this.phase !== 'handEnded' || this.gameOver) throw new Error('cannot begin next hand');
+      this.currentLevel = this.teamLevels[this.roundResult.winnerTeam];
+      const prevOrder = this.finishOrder.slice();
+      return this.beginHand(false, prevOrder);
+    }
+
+    computeTributePlan(prevOrder, level) {
+      const [first, second, third, fourth] = prevOrder;
+      const doubleDown = this.teamOf(first) === this.teamOf(second);
+      const payers = doubleDown ? [third, fourth] : [fourth];
+      const bigJokerCount = (seat) => this.hands[seat].filter((c) => c.rank === JOKER_BIG).length;
+      let resist;
+      if (doubleDown) {
+        resist = payers.reduce((n, seat) => n + bigJokerCount(seat), 0) >= 2;
+      } else {
+        resist = bigJokerCount(fourth) >= 2;
+      }
+      if (resist) {
+        return {
+          doubleDown, resist: true, head: first, second, prevOrder: prevOrder.slice(),
+          payments: [], returns: [], leader: first,
+        };
+      }
+      let payments = [];
+      let leader = first;
+      if (doubleDown) {
+        const entries = payers.map((seat) => ({
+          giver: seat,
+          card: chooseTributeCard(this.hands[seat], level),
+        }));
+        if (!entries[0].card || !entries[1].card) throw new Error('missing tribute card');
+        const p0 = cardPower(entries[0].card, level);
+        const p1 = cardPower(entries[1].card, level);
+        let headEntry;
+        let secondEntry;
+        if (p0 !== p1) {
+          [headEntry, secondEntry] = p0 > p1 ? entries : [entries[1], entries[0]];
+        } else {
+          const winners = [first, second];
+          const mapped = entries.map((e) => {
+            let receiver = null;
+            for (let k = 1; k < 4; k++) {
+              const s = (e.giver - k + 4) % 4; // 顺时针方向
+              if (winners.includes(s)) { receiver = s; break; }
+            }
+            return { ...e, receiver };
+          });
+          headEntry = mapped.find((e) => e.receiver === first);
+          secondEntry = mapped.find((e) => e.receiver === second);
+        }
+        if (!headEntry || !secondEntry) throw new Error('tribute assignment failed');
+        payments = [
+          { giver: headEntry.giver, receiver: first, card: headEntry.card },
+          { giver: secondEntry.giver, receiver: second, card: secondEntry.card },
+        ];
+        leader = headEntry.giver;
+      } else {
+        const card = chooseTributeCard(this.hands[fourth], level);
+        if (!card) throw new Error('missing tribute card');
+        payments = [{ giver: fourth, receiver: first, card }];
+        leader = fourth;
+      }
+      const returns = payments.map((p) => {
+        const hand = this.hands[p.receiver];
+        const eligible = sortByPower(eligibleReturnCards(hand, level), level);
+        return {
+          receiver: p.receiver,
+          giver: p.giver,
+          eligible,
+          fallback: fallbackReturnCard(hand, level),
+        };
+      });
+      return {
+        doubleDown, resist: false, head: first, second, prevOrder: prevOrder.slice(),
+        payments, returns, leader,
+      };
+    }
+
+    completeTribute(choices) {
+      if (this.phase !== 'tribute' || !this.tributePlan) throw new Error('not in tribute phase');
+      const plan = this.tributePlan;
+      const picked = choices || {};
+      const chosenReturns = plan.returns.map((entry) => {
+        let card = null;
+        if (entry.eligible.length > 0) {
+          const wanted = picked[entry.receiver];
+          card = wanted == null ? entry.eligible[0] : entry.eligible.find((c) => c.id === wanted);
+          if (!card) throw new Error('invalid return card');
+        } else {
+          card = entry.fallback || entry.eligible[0] || null;
+          const wanted = picked[entry.receiver];
+          if (wanted != null && (!card || wanted !== card.id)) throw new Error('invalid return card');
+        }
+        if (!card) throw new Error('missing return card');
+        return { receiver: entry.receiver, giver: entry.giver, card };
+      });
+      // 先移出进贡牌，再把还贡牌移回进贡者；还贡牌来自收贡者原有手牌。
+      for (const p of plan.payments) {
+        const hand = this.hands[p.giver];
+        const idx = hand.findIndex((c) => c.id === p.card.id);
+        if (idx < 0) throw new Error('missing tribute card');
+        hand.splice(idx, 1);
+        this.hands[p.receiver].push(p.card);
+      }
+      for (const ret of chosenReturns) {
+        const hand = this.hands[ret.receiver];
+        const idx = hand.findIndex((c) => c.id === ret.card.id);
+        if (idx < 0) throw new Error('missing return card');
+        hand.splice(idx, 1);
+        this.hands[ret.giver].push(ret.card);
+      }
+      for (let s = 0; s < 4; s++) this.hands[s] = sortHand(this.hands[s], this.currentLevel);
+      this.lastTribute = { ...plan, returns: chosenReturns };
+      this.turn = plan.leader;
+      this.topPlay = null;
+      this.topPlayer = null;
+      this.passers = new Set();
+      this.phase = 'play';
+      return this.lastTribute;
+    }
+
+    settleRound() {
+      if (this.finishOrder.length !== 4) throw new Error('round is not finished');
+      const order = this.finishOrder.slice();
+      const first = order[0];
+      const winnerTeam = this.teamOf(first);
+      const partnerPos = order.indexOf(this.partnerOf(first));
+      const increment = partnerPos === 1 ? 3 : partnerPos === 2 ? 2 : 1;
+      const prevLevels = this.teamLevels.slice();
+      const playedLevel = this.currentLevel;
+      const winnerLevel = this.teamLevels[winnerTeam];
+      const overA = playedLevel === ACE && winnerLevel === ACE && partnerPos !== 3;
+      if (overA) {
+        this.gameOver = true;
+        this.winnerTeam = winnerTeam;
+        this.phase = 'gameOver';
+        this.turn = null;
+        this.roundResult = {
+          finishOrder: order, winnerTeam, partnerPos, increment, overA: true,
+          prevLevels, teamLevels: this.teamLevels.slice(), playedLevel, nextLevel: null,
+        };
+        return this.roundResult;
+      }
+      if (winnerLevel < ACE) {
+        this.teamLevels[winnerTeam] = Math.min(ACE, winnerLevel + increment);
+      } else {
+        this.teamLevels[winnerTeam] = ACE;
+      }
+      this.phase = 'handEnded';
+      this.turn = null;
+      this.roundResult = {
+        finishOrder: order, winnerTeam, partnerPos, increment, overA: false,
+        prevLevels, teamLevels: this.teamLevels.slice(), playedLevel,
+        nextLevel: this.teamLevels[winnerTeam],
+      };
+      return this.roundResult;
+    }
+
+    play(seat, cardIds) {
+      if (this.phase !== 'play') throw new Error('not in play phase');
+      if (this.turn !== seat) throw new Error('not this player\'s turn');
+      const ids = Array.from(new Set(cardIds || []));
+      if (ids.length !== (cardIds || []).length || ids.length === 0) throw new Error('invalid card selection');
+      const hand = this.hands[seat];
+      const set = new Set(ids);
+      const cards = hand.filter((c) => set.has(c.id));
+      if (cards.length !== ids.length) throw new Error('card not in hand');
+      const move = identifyMove(cards, this.currentLevel);
+      if (!move) throw new Error('invalid combination');
+      if (this.topPlay && !beats(move, this.topPlay)) throw new Error('does not beat current play');
+      this.hands[seat] = hand.filter((c) => !set.has(c.id));
+      this.topPlay = move;
+      this.topPlayer = seat;
+      this.passers = new Set();
+      const event = { type: 'play', player: seat, move, cards: cards.slice() };
+      if (this.hands[seat].length === 0) {
+        this.active[seat] = false;
+        this.finishOrder.push(seat);
+        event.finished = seat;
+        if (this.finishOrder.length === 3) {
+          const remaining = this.active.findIndex((a) => a);
+          if (remaining >= 0) {
+            this.finishOrder.push(remaining);
+            this.active[remaining] = false;
+          }
+          event.roundEnded = true;
+          this.turn = null;
+          event.roundResult = this.settleRound();
+          return event;
+        }
+      }
+      const next = this.nextActive(seat);
+      if (next == null) throw new Error('no next active player');
+      this.turn = next;
+      event.nextTurn = next;
+      return event;
+    }
+
+    pass(seat) {
+      if (this.phase !== 'play') throw new Error('not in play phase');
+      if (this.turn !== seat) throw new Error('not this player\'s turn');
+      if (!this.topPlay) throw new Error('leader cannot pass');
+      if (!this.active[seat]) throw new Error('player is out');
+      this.passers.add(seat);
+      const activeSeats = [0, 1, 2, 3].filter((s) => this.active[s]);
+      const trickEnded = activeSeats.every((s) => s === this.topPlayer || this.passers.has(s));
+      if (!trickEnded) {
+        const next = this.nextActive(seat);
+        this.turn = next;
+        return { type: 'pass', player: seat, trickEnded: false, nextTurn: next };
+      }
+      let leader = null;
+      if (this.topPlayer != null && this.active[this.topPlayer]) {
+        leader = this.topPlayer;
+      } else {
+        const partner = this.partnerOf(this.topPlayer);
+        if (this.active[partner]) leader = partner;
+        else leader = this.nextActive(this.topPlayer);
+      }
+      this.turn = leader;
+      this.topPlay = null;
+      this.topPlayer = null;
+      this.passers = new Set();
+      return { type: 'pass', player: seat, trickEnded: true, leader, nextTurn: leader };
+    }
+
+    legalFor(seat) {
+      return legalMoves(this.hands[seat], this.currentLevel, this.topPlay);
+    }
+    chooseAI(seat, forcePlay) {
+      return chooseAIMove(this, seat, { forcePlay: !!forcePlay });
+    }
+  }
+
+  return {
+    SUITS, SUIT_NAMES, RANK_LABEL, MOVE_NAMES, NORMAL_TYPES,
+    JOKER_SMALL, JOKER_BIG, ACE,
+    isJoker, isWild, cardPower, rankPower, cardText, rankText,
+    makeDeck, shuffle, sortHand, dealHands,
+    identifyMove, allMoves, legalMoves, beats, bombCategory, isBombLike,
+    moveDescription, moveCost, chooseAIMove, eligibleReturnCards, chooseTributeCard,
+    Engine,
+  };
+});
+</script>
+<script id="guandanAudioLib">/* 淮上牌局的声音 —— Web Audio，全部在页面里合成，不依赖音频文件。
+ * 音乐：D 大调、112 BPM、16 小节可循环的拨弦小合奏（36 秒左右）。
+ * 音效：点击、选牌、出牌（按牌型）、不要、提示、进贡、结算与过 A 等。
+ * 浏览器要求先有一次用户点击才能出声，声音在“入座开牌”时启动。
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.GuandanAudio = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const TAU = Math.PI * 2;
+  const MIDI_OFFSET = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+  function midiFromName(name) {
+    const m = /^([A-G])(#|b)?(-?\d)$/.exec(String(name));
+    if (!m) throw new Error('bad note ' + name);
+    const base = MIDI_OFFSET[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+    return 12 * (Number(m[3]) + 1) + base;
+  }
+  function midiToFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+  function nameToFreq(name) {
+    return midiToFreq(midiFromName(name));
+  }
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a += 0x6D2B79F5;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function createMix(seconds, sampleRate) {
+    const sr = Math.max(8000, Math.min(96000, sampleRate || 44100));
+    const length = Math.max(1, Math.ceil(seconds * sr));
+    return { sampleRate: sr, length, seconds, L: new Float32Array(length), R: new Float32Array(length) };
+  }
+  function panGains(pan) {
+    const p = Math.max(-1, Math.min(1, pan || 0));
+    const angle = (p + 1) * Math.PI * 0.25;
+    return [Math.cos(angle), Math.sin(angle)];
+  }
+
+  // 一段带起音、衰减、收音的波形；partials 为 [倍频, 振幅]。
+  function addTone(mix, o) {
+    const sr = mix.sampleRate;
+    const duration = Math.max(0, o.dur || 0);
+    const start = Math.floor(Math.max(0, o.t || 0) * sr);
+    const n = Math.min(mix.length - start, Math.floor(duration * sr));
+    if (n <= 0) return;
+    const freq = o.freq;
+    const partials = o.partials || [[1, 1]];
+    const attack = o.attack == null ? 0.004 : o.attack;
+    const decay = o.decay == null ? 0.3 : o.decay;
+    const release = o.release == null ? 0.06 : o.release;
+    const gain = o.gain == null ? 0.1 : o.gain;
+    const [gl, gr] = panGains(o.pan);
+    for (let i = 0; i < n; i++) {
+      const tt = i / sr;
+      let env = 1;
+      if (attack > 0 && tt < attack) env *= tt / attack;
+      if (decay > 0) env *= Math.exp(-tt / decay);
+      if (release > 0 && tt > duration - release) env *= Math.max(0, (duration - tt) / release);
+      if (env <= 0) continue;
+      let s = 0;
+      for (const [mult, amp] of partials) {
+        const f = freq * mult;
+        if (f >= sr * 0.48) continue;
+        s += amp * Math.sin(TAU * f * tt);
+      }
+      const v = s * env * gain;
+      mix.L[start + i] += v * gl;
+      mix.R[start + i] += v * gr;
+    }
+  }
+
+  // 低频扫频，用于轻鼓点 / 炸弹的“落地”。
+  function addSweep(mix, o) {
+    const sr = mix.sampleRate;
+    const duration = Math.max(0, o.dur || 0.2);
+    const start = Math.floor(Math.max(0, o.t || 0) * sr);
+    const n = Math.min(mix.length - start, Math.floor(duration * sr));
+    if (n <= 0) return;
+    const from = o.from || 100;
+    const to = o.to || 45;
+    const attack = o.attack == null ? 0.004 : o.attack;
+    const decay = o.decay == null ? 0.06 : o.decay;
+    const release = o.release == null ? 0.04 : o.release;
+    const gain = o.gain == null ? 0.1 : o.gain;
+    const [gl, gr] = panGains(o.pan);
+    let phase = 0;
+    for (let i = 0; i < n; i++) {
+      const tt = i / sr;
+      const ratio = duration > 0 ? tt / duration : 1;
+      const f = from * Math.pow(to / from, Math.min(1, ratio));
+      phase += TAU * f / sr;
+      let env = 1;
+      if (attack > 0 && tt < attack) env *= tt / attack;
+      if (decay > 0) env *= Math.exp(-tt / decay);
+      if (release > 0 && tt > duration - release) env *= Math.max(0, (duration - tt) / release);
+      const v = Math.sin(phase) * env * gain;
+      mix.L[start + i] += v * gl;
+      mix.R[start + i] += v * gr;
+    }
+  }
+
+  // 噪声短音：highpass 偏“沙锤/纸牌”，lowpass 偏“闷响”。
+  function addNoise(mix, o) {
+    const sr = mix.sampleRate;
+    const duration = Math.max(0, o.dur || 0.08);
+    const start = Math.floor(Math.max(0, o.t || 0) * sr);
+    const n = Math.min(mix.length - start, Math.floor(duration * sr));
+    if (n <= 0) return;
+    const mode = o.mode || 'highpass';
+    const attack = o.attack == null ? 0.001 : o.attack;
+    const decay = o.decay == null ? 0.035 : o.decay;
+    const release = o.release == null ? 0.025 : o.release;
+    const gain = o.gain == null ? 0.05 : o.gain;
+    const [gl, gr] = panGains(o.pan);
+    const rand = mulberry32((o.seed || 1) >>> 0);
+    let prev = 0;
+    let lp = 0;
+    for (let i = 0; i < n; i++) {
+      const tt = i / sr;
+      const white = rand() * 2 - 1;
+      let s;
+      if (mode === 'highpass') {
+        s = (white - prev) * 0.6;
+        prev = white;
+      } else if (mode === 'lowpass') {
+        lp += (white - lp) * 0.13;
+        s = lp;
+      } else {
+        s = white;
+      }
+      let env = 1;
+      if (attack > 0 && tt < attack) env *= tt / attack;
+      if (decay > 0) env *= Math.exp(-tt / decay);
+      if (release > 0 && tt > duration - release) env *= Math.max(0, (duration - tt) / release);
+      const v = s * env * gain;
+      mix.L[start + i] += v * gl;
+      mix.R[start + i] += v * gr;
+    }
+  }
+
+  function normalizeMix(mix, options) {
+    const opts = options || {};
+    let peak = 0;
+    let sumSq = 0;
+    for (let i = 0; i < mix.length; i++) {
+      const l = mix.L[i];
+      const r = mix.R[i];
+      if (Math.abs(l) > peak) peak = Math.abs(l);
+      if (Math.abs(r) > peak) peak = Math.abs(r);
+      sumSq += l * l + r * r;
+    }
+    if (peak === 0) return;
+    let gain = (opts.peak == null ? 0.8 : opts.peak) / peak;
+    if (opts.rms != null) {
+      const rms = Math.sqrt(sumSq / (mix.length * 2));
+      if (rms > 0) gain = Math.min(gain, opts.rms / rms);
+    }
+    for (let i = 0; i < mix.length; i++) {
+      mix.L[i] *= gain;
+      mix.R[i] *= gain;
+    }
+  }
+
+  // ── 背景音乐 ────────────────────────────────────────────────────────────
+  const MUSIC_BARS = 16;
+  const MUSIC_BPM_CHOICES = [108, 112, 116, 120];
+  const MUSIC_KEY_OFFSETS = [-2, 0, 2, 3, 5]; // 以 D 为基准：C、D、E、F、G 大调
+  const KEY_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const ACCOMPANIMENT_MODES = ['strum', 'bounce', 'arp'];
+  const PERCUSSION_PATTERNS = [
+    { name: 'A', shaker: [0, 1, 2, 3, 4, 5, 6, 7], wood: [1.5, 3.5], kick: [0, 2] },
+    { name: 'B', shaker: [0, 1, 2, 3, 4, 5, 6, 7], wood: [1, 3], kick: [0, 2] },
+    { name: 'C', shaker: [1, 3, 5, 7], wood: [1.5, 3.5], kick: [0, 2] },
+  ];
+  const CHORD_DEFS = {
+    D: { root: 50, tones: [62, 66, 69] },
+    Bm: { root: 47, tones: [59, 62, 66] },
+    G: { root: 43, tones: [55, 59, 62] },
+    A: { root: 45, tones: [57, 61, 64] },
+    'F#m': { root: 42, tones: [54, 57, 61] },
+  };
+  const PROGRESSION = ['D', 'Bm', 'G', 'A', 'D', 'Bm', 'G', 'A', 'G', 'A', 'F#m', 'Bm', 'G', 'A', 'D', 'A'];
+  const A_MELODY_BANKS = [
+    [
+      ['D5', 'F#5', 'A5', 'F#5', 'E5', 'D5', 'A4', 'D5'],
+      ['B4', 'D5', 'F#5', 'D5', 'E5', 'F#5', 'D5', 'B4'],
+      ['G4', 'B4', 'D5', 'B4', 'C#5', 'D5', 'B4', 'G4'],
+      ['A4', 'C#5', 'E5', 'C#5', 'D5', 'C#5', 'B4', 'A4'],
+      ['D5', 'F#5', 'A5', 'D6', 'A5', 'F#5', 'E5', 'D5'],
+      ['B4', 'D5', 'F#5', 'B5', 'A5', 'F#5', 'D5', 'B4'],
+      ['G4', 'B4', 'D5', 'G5', 'F#5', 'D5', 'B4', 'G4'],
+      ['A4', 'C#5', 'E5', 'A5', 'G5', 'E5', 'C#5', 'A4'],
+    ],
+    [
+      ['F#5', 'A5', 'D6', 'A5', 'F#5', 'E5', 'D5', 'A4'],
+      ['D5', 'F#5', 'B5', 'A5', 'F#5', 'D5', 'B4', 'D5'],
+      ['B4', 'D5', 'G5', 'F#5', 'E5', 'D5', 'B4', 'G4'],
+      ['C#5', 'E5', 'A5', 'E5', 'D5', 'C#5', 'B4', 'A4'],
+      ['A4', 'D5', 'F#5', 'A5', 'F#5', 'E5', 'D5', 'A4'],
+      ['B4', 'D5', 'F#5', 'B5', 'A5', 'F#5', 'D5', 'B4'],
+      ['G4', 'B4', 'D5', 'G5', 'B5', 'G5', 'D5', 'B4'],
+      ['A4', 'C#5', 'E5', 'A5', 'E5', 'C#5', 'B4', 'A4'],
+    ],
+    [
+      ['F#5', 'D5', 'A4', 'D5', 'E5', 'F#5', 'A5', 'F#5'],
+      ['D5', 'B4', 'F#4', 'B4', 'E5', 'F#5', 'D5', 'B4'],
+      ['B4', 'G4', 'D5', 'G5', 'F#5', 'D5', 'B4', 'G4'],
+      ['C#5', 'A4', 'E5', 'A5', 'G5', 'E5', 'C#5', 'A4'],
+      ['A4', 'D5', 'F#5', 'A5', 'F#5', 'E5', 'D5', 'A4'],
+      ['B4', 'D5', 'F#5', 'A5', 'F#5', 'D5', 'B4', 'D5'],
+      ['G4', 'B4', 'D5', 'G5', 'B5', 'G5', 'D5', 'B4'],
+      ['A4', 'C#5', 'E5', 'A5', 'E5', 'D5', 'C#5', 'A4'],
+    ],
+  ];
+  const B_MELODY_BANKS = [
+    [
+      [['B4', 1], ['D5', 1], ['G5', 1], ['F#5', 0.5], ['E5', 0.5]],
+      [['A4', 1], ['C#5', 1], ['E5', 1], ['D5', 1]],
+      [['F#4', 1], ['A4', 1], ['C#5', 1], ['D5', 1]],
+      [['B4', 1], ['D5', 1], ['F#5', 1], ['E5', 1]],
+      [['G4', 1], ['B4', 1], ['D5', 1], ['G5', 1]],
+      [['A4', 1], ['C#5', 1], ['E5', 1], ['A5', 1]],
+      [['D5', 1], ['F#5', 1], ['A5', 1], ['F#5', 1]],
+      [['A4', 1], ['C#5', 1], ['E5', 1], ['D5', 0.5], ['C#5', 0.5]],
+    ],
+    [
+      [['D5', 1], ['B4', 1], ['G5', 1], ['F#5', 0.5], ['E5', 0.5]],
+      [['C#5', 1], ['E5', 1], ['A5', 1], ['G5', 0.5], ['E5', 0.5]],
+      [['A4', 1], ['C#5', 1], ['F#5', 1], ['E5', 1]],
+      [['B4', 1], ['D5', 1], ['F#5', 1], ['B5', 1]],
+      [['G4', 1], ['B4', 1], ['D5', 1], ['G5', 1]],
+      [['A4', 1], ['C#5', 1], ['E5', 1], ['A5', 1]],
+      [['D5', 1], ['F#5', 1], ['A5', 1], ['F#5', 1]],
+      [['A4', 1], ['C#5', 1], ['E5', 1], ['D5', 0.5], ['C#5', 0.5]],
+    ],
+    [
+      [['D5', 1], ['G5', 1], ['B4', 1], ['D5', 1]],
+      [['E5', 1], ['A4', 1], ['C#5', 1], ['E5', 1]],
+      [['F#4', 1], ['A4', 1], ['C#5', 1], ['A4', 1]],
+      [['F#5', 1], ['D5', 1], ['B4', 1], ['D5', 1]],
+      [['G4', 1], ['B4', 1], ['D5', 1], ['G5', 1]],
+      [['A4', 1], ['C#5', 1], ['E5', 1], ['A5', 1]],
+      [['F#5', 1], ['D5', 1], ['A4', 1], ['D5', 1]],
+      [['A4', 1], ['B4', 1], ['C#5', 1], ['E5', 1]],
+    ],
+  ];
+
+  function validateMusicBanks() {
+    if (PROGRESSION.length !== MUSIC_BARS) throw new Error('music progression length mismatch');
+    for (const [label, banks] of [['A', A_MELODY_BANKS], ['B', B_MELODY_BANKS]]) {
+      for (const bank of banks) {
+        if (bank.length !== 8) throw new Error(`music ${label} bank length mismatch`);
+        for (const bar of bank) {
+          let beats = 0;
+          for (const entry of bar) beats += Array.isArray(entry) ? entry[1] : 0.5;
+          if (Math.abs(beats - 4) > 1e-9) throw new Error(`music ${label} bar is ${beats} beats`);
+        }
+      }
+    }
+  }
+  validateMusicBanks();
+
+  function makeMusicPlan(seed) {
+    const actualSeed = seed == null || !Number.isFinite(Number(seed)) ? 1 : Number(seed) >>> 0;
+    const rng = mulberry32(actualSeed);
+    const keyOffset = MUSIC_KEY_OFFSETS[Math.floor(rng() * MUSIC_KEY_OFFSETS.length)];
+    const bpm = MUSIC_BPM_CHOICES[Math.floor(rng() * MUSIC_BPM_CHOICES.length)];
+    const aIndex = Math.floor(rng() * A_MELODY_BANKS.length);
+    const bIndex = Math.floor(rng() * B_MELODY_BANKS.length);
+    const accompaniment = ACCOMPANIMENT_MODES[Math.floor(rng() * ACCOMPANIMENT_MODES.length)];
+    const percussion = Math.floor(rng() * PERCUSSION_PATTERNS.length);
+    const keyName = KEY_NAMES[((2 + keyOffset) % 12 + 12) % 12];
+    return { seed: actualSeed, keyOffset, keyName, bpm, aIndex, bIndex, accompaniment, percussion, bars: MUSIC_BARS };
+  }
+
+  function synthesizeMusic(sampleRate, seed) {
+    const sr = sampleRate || 44100;
+    const plan = makeMusicPlan(seed);
+    const beat = 60 / plan.bpm;
+    const bar = beat * 4;
+    const total = bar * MUSIC_BARS;
+    const mix = createMix(total, sr);
+    const leadPartials = [[1, 1], [2, 0.34], [3, 0.14], [4, 0.05]];
+    const bassPartials = [[1, 1], [2, 0.18], [3, 0.05]];
+    const chordPartials = [[1, 1], [2, 0.28], [3, 0.08]];
+    const aBars = A_MELODY_BANKS[plan.aIndex];
+    const bBars = B_MELODY_BANKS[plan.bIndex];
+    const perc = PERCUSSION_PATTERNS[plan.percussion];
+    const key = plan.keyOffset;
+
+    for (let b = 0; b < MUSIC_BARS; b++) {
+      const chord = CHORD_DEFS[PROGRESSION[b]];
+      const t0 = b * bar;
+      const tones = chord.tones.map((m) => m + key);
+      // 低音：根音 + 五度
+      addTone(mix, {
+        freq: midiToFreq(chord.root + key), t: t0, dur: 1.4 * beat, gain: 0.145,
+        partials: bassPartials, attack: 0.009, decay: 0.5, release: 0.11, pan: 0,
+      });
+      addTone(mix, {
+        freq: midiToFreq(chord.root + key + 7), t: t0 + 2 * beat, dur: 1.3 * beat, gain: 0.105,
+        partials: bassPartials, attack: 0.009, decay: 0.45, release: 0.1, pan: 0,
+      });
+      // 和弦伴奏：三种轻巧奏法之一
+      if (plan.accompaniment === 'strum') {
+        for (let strum = 0; strum < 2; strum++) {
+          const up = strum === 0;
+          const order = up ? tones : tones.slice().reverse();
+          order.forEach((m, i) => {
+            addTone(mix, {
+              freq: midiToFreq(m), t: t0 + strum * 2 * beat + i * 0.019,
+              dur: 1.18 * beat, gain: 0.052,
+              partials: chordPartials, attack: 0.006, decay: 0.3, release: 0.085,
+              pan: (i - 1) * 0.22,
+            });
+          });
+        }
+      } else if (plan.accompaniment === 'bounce') {
+        for (const beatPos of [0.5, 1.5, 2.5, 3.5]) {
+          tones.forEach((m, i) => {
+            addTone(mix, {
+              freq: midiToFreq(m), t: t0 + beatPos * beat + i * 0.012,
+              dur: 0.38 * beat, gain: 0.034,
+              partials: chordPartials, attack: 0.005, decay: 0.13, release: 0.06,
+              pan: (i - 1) * 0.22,
+            });
+          });
+        }
+      } else {
+        const arp = [0, 1, 2, 1];
+        arp.forEach((toneIndex, i) => {
+          addTone(mix, {
+            freq: midiToFreq(tones[toneIndex % tones.length]), t: t0 + i * beat,
+            dur: 0.55 * beat, gain: 0.04,
+            partials: chordPartials, attack: 0.005, decay: 0.16, release: 0.06,
+            pan: (toneIndex - 1) * 0.2,
+          });
+        });
+      }
+      // 主旋律：拨弦；每首曲子从旋律库中选 A、B 段
+      const bars = b < 8 ? aBars : bBars;
+      const barIndex = b < 8 ? b : b - 8;
+      let pos = 0;
+      for (const entry of bars[barIndex]) {
+        const name = Array.isArray(entry) ? entry[0] : entry;
+        const beats = Array.isArray(entry) ? entry[1] : 0.5;
+        const midi = midiFromName(name) + key;
+        const dur = beats * beat;
+        const accent = pos === 0 ? 1.1 : (pos % 1 === 0.5 ? 0.9 : 0.97);
+        addTone(mix, {
+          freq: midiToFreq(midi), t: t0 + pos * beat, dur,
+          gain: 0.15 * accent * (midi >= 83 ? 0.86 : 1),
+          partials: leadPartials, attack: 0.004,
+          decay: Math.min(0.38, Math.max(0.12, dur * 0.9)),
+          release: Math.min(0.06, dur * 0.26), pan: 0.08,
+        });
+        pos += beats;
+      }
+      // 前景轻打击：软底鼓、沙锤、木鱼
+      perc.kick.forEach((beatPos, idx) => {
+        addSweep(mix, {
+          from: idx === 0 ? 96 : 88, to: idx === 0 ? 48 : 46,
+          t: t0 + beatPos * beat, dur: idx === 0 ? 0.22 : 0.2,
+          gain: idx === 0 ? 0.085 : 0.06, decay: idx === 0 ? 0.06 : 0.055,
+          attack: 0.002, release: 0.05, pan: 0,
+        });
+      });
+      for (const step of perc.shaker) {
+        const off = step % 2 === 1;
+        addNoise(mix, {
+          t: t0 + step * 0.5 * beat, dur: 0.055, gain: off ? 0.017 : 0.009,
+          mode: 'highpass', attack: 0.002, decay: 0.013, release: 0.02,
+          pan: off ? 0.3 : -0.3, seed: 1000 + b * 31 + step,
+        });
+      }
+      perc.wood.forEach((beatPos, idx) => {
+        const freq = idx === 0 ? 1450 : 1720;
+        const pan = idx === 0 ? -0.24 : 0.24;
+        addTone(mix, {
+          freq, t: t0 + beatPos * beat, dur: 0.085, gain: 0.041,
+          partials: [[1, 1], [2.35, 0.2]], attack: 0.001, decay: 0.023, release: 0.02, pan,
+        });
+        addNoise(mix, {
+          t: t0 + beatPos * beat, dur: 0.035, gain: 0.022, mode: 'highpass',
+          attack: 0.001, decay: 0.01, release: 0.015, pan, seed: 500 + b * 5 + idx,
+        });
+      });
+    }
+    normalizeMix(mix, { peak: 0.86, rms: 0.11 });
+    // 极短的淡入淡出，保证循环接缝处是零电平，避免播放器在 32 kHz 下舍入出一点点尾音。
+    const fadeIn = Math.max(1, Math.floor(sr * 0.002));
+    const fadeOut = Math.max(1, Math.floor(sr * 0.006));
+    for (let i = 0; i < mix.length; i++) {
+      let g = 1;
+      if (i < fadeIn) g *= i / fadeIn;
+      if (i >= mix.length - fadeOut) g *= (mix.length - 1 - i) / fadeOut;
+      mix.L[i] *= g;
+      mix.R[i] *= g;
+    }
+    return { ...mix, seed: plan.seed, bpm: plan.bpm, bars: MUSIC_BARS, duration: total, plan };
+  }
+
+  // ── 音效 ────────────────────────────────────────────────────────────────
+  const SFX_DURATION = {
+    click: 0.13, select: 0.17, deselect: 0.15, invalid: 0.46, hint: 0.62, pass: 0.28,
+    deal: 0.62, resist: 0.62, tribute: 0.66, return: 0.66,
+    single: 0.46, pair: 0.5, triple: 0.54, fullhouse: 0.62, straight: 0.74, pairseq: 0.78, steel: 0.8,
+    bomb: 1.12, straightflush: 1.02, jokerbomb: 1.48,
+    roundWin: 1.22, roundLose: 1.12, gameWin: 1.95, gameLose: 1.65,
+  };
+  const SFX_PEAK = {
+    click: 0.34, select: 0.4, deselect: 0.35, invalid: 0.45, hint: 0.56, pass: 0.45,
+    deal: 0.36, resist: 0.52, tribute: 0.55, return: 0.55,
+    single: 0.5, pair: 0.52, triple: 0.55, fullhouse: 0.58, straight: 0.62, pairseq: 0.62, steel: 0.64,
+    bomb: 0.9, straightflush: 0.85, jokerbomb: 1.0,
+    roundWin: 0.72, roundLose: 0.58, gameWin: 0.92, gameLose: 0.7,
+  };
+
+  function synthesizeSfx(name, sampleRate) {
+    const duration = SFX_DURATION[name];
+    if (!duration) return null;
+    const sr = sampleRate || 44100;
+    const mix = createMix(duration, sr);
+    const P = (freq, t, dur, gain, opts) => addTone(mix, {
+      freq, t, dur, gain,
+      partials: (opts && opts.partials) || [[1, 1], [2, 0.32], [3, 0.12], [4, 0.04]],
+      attack: 0.004, decay: (opts && opts.decay) || 0.14, release: (opts && opts.release) || 0.055,
+      pan: (opts && opts.pan) || 0, ...(opts || {}),
+    });
+    const Pn = (note, t, dur, gain, opts) => P(nameToFreq(note), t, dur, gain, opts);
+    const N = (t, dur, gain, mode, opts) => addNoise(mix, {
+      t, dur, gain, mode: mode || 'highpass',
+      attack: 0.002, decay: 0.02, release: 0.02, ...(opts || {}),
+    });
+    const S = (t, dur, from, to, gain, opts) => addSweep(mix, {
+      t, dur, from, to, gain, attack: 0.004, decay: 0.08, release: 0.05, ...(opts || {}),
+    });
+
+    switch (name) {
+      case 'click':
+        P(1320, 0, 0.085, 0.22, { decay: 0.025, pan: 0.08 });
+        N(0, 0.035, 0.035, 'highpass');
+        break;
+      case 'select':
+        P(880, 0, 0.12, 0.2, { decay: 0.05 });
+        P(1320, 0.02, 0.1, 0.075, { decay: 0.04 });
+        N(0, 0.035, 0.035, 'highpass');
+        break;
+      case 'deselect':
+        P(659, 0, 0.11, 0.16, { decay: 0.045 });
+        P(494, 0.015, 0.09, 0.055, { decay: 0.04 });
+        break;
+      case 'invalid':
+        P(233, 0, 0.22, 0.15, { decay: 0.11, attack: 0.015 });
+        P(185, 0.13, 0.22, 0.11, { decay: 0.11, attack: 0.015 });
+        break;
+      case 'hint':
+        P(988, 0, 0.34, 0.14, { decay: 0.17 });
+        P(1319, 0.11, 0.3, 0.11, { decay: 0.16 });
+        P(1568, 0.22, 0.26, 0.055, { decay: 0.14 });
+        break;
+      case 'pass':
+        S(0, 0.16, 240, 150, 0.15, { decay: 0.06 });
+        N(0, 0.09, 0.03, 'lowpass');
+        break;
+      case 'deal':
+        for (let i = 0; i < 6; i++) {
+          N(0.02 + i * 0.055, 0.075, 0.045 + i * 0.003, 'highpass', { pan: i % 2 ? 0.22 : -0.22, seed: 50 + i });
+        }
+        break;
+      case 'resist':
+        P(220, 0, 0.26, 0.12, { decay: 0.11, attack: 0.01 });
+        P(277, 0.08, 0.26, 0.085, { decay: 0.11, attack: 0.01 });
+        N(0, 0.08, 0.025, 'lowpass');
+        break;
+      case 'tribute':
+        Pn('D5', 0, 0.34, 0.12, { decay: 0.16 });
+        Pn('A4', 0.12, 0.38, 0.1, { decay: 0.17 });
+        N(0.01, 0.08, 0.022, 'highpass');
+        break;
+      case 'return':
+        Pn('A4', 0, 0.32, 0.11, { decay: 0.15 });
+        Pn('D5', 0.1, 0.36, 0.12, { decay: 0.16 });
+        Pn('F#5', 0.2, 0.3, 0.075, { decay: 0.14 });
+        break;
+      case 'single':
+        N(0.015, 0.1, 0.085, 'lowpass');
+        Pn('D5', 0.01, 0.28, 0.17, { decay: 0.13 });
+        Pn('A5', 0.02, 0.22, 0.06, { decay: 0.11 });
+        break;
+      case 'pair':
+        N(0.015, 0.1, 0.075, 'lowpass');
+        Pn('D5', 0, 0.3, 0.16, { decay: 0.13 });
+        Pn('F#5', 0.055, 0.28, 0.15, { decay: 0.13 });
+        break;
+      case 'triple':
+        N(0.015, 0.1, 0.075, 'lowpass');
+        Pn('D5', 0, 0.3, 0.15, { decay: 0.13 });
+        Pn('F#5', 0.045, 0.3, 0.14, { decay: 0.13 });
+        Pn('A5', 0.09, 0.28, 0.13, { decay: 0.13 });
+        break;
+      case 'fullhouse':
+        N(0.015, 0.11, 0.075, 'lowpass');
+        Pn('D4', 0, 0.3, 0.1, { decay: 0.14 });
+        Pn('A4', 0, 0.3, 0.1, { decay: 0.14 });
+        Pn('D5', 0.04, 0.3, 0.14, { decay: 0.14 });
+        Pn('F#5', 0.085, 0.28, 0.12, { decay: 0.13 });
+        Pn('A5', 0.13, 0.26, 0.1, { decay: 0.12 });
+        break;
+      case 'straight': {
+        N(0.01, 0.09, 0.06, 'lowpass');
+        const run = ['D5', 'F#5', 'A5', 'B5', 'D6'];
+        run.forEach((note, i) => Pn(note, 0.015 + i * 0.048, 0.3, 0.13, { decay: 0.14 }));
+        break;
+      }
+      case 'pairseq': {
+        N(0.01, 0.09, 0.06, 'lowpass');
+        const run = ['B4', 'D5', 'E5', 'G5', 'F#5', 'A5'];
+        run.forEach((note, i) => Pn(note, 0.015 + i * 0.045, 0.28, 0.115, { decay: 0.14 }));
+        break;
+      }
+      case 'steel': {
+        N(0.01, 0.1, 0.06, 'lowpass');
+        const run = ['D4', 'A4', 'D5', 'E5', 'B5', 'E6'];
+        run.forEach((note, i) => Pn(note, 0.015 + i * 0.055, 0.32, 0.115, { decay: 0.15 }));
+        break;
+      }
+      case 'bomb':
+        S(0, 0.55, 120, 42, 0.34, { decay: 0.24, release: 0.15 });
+        N(0, 0.38, 0.15, 'lowpass', { decay: 0.12 });
+        N(0.02, 0.3, 0.055, 'highpass', { decay: 0.08 });
+        Pn('D4', 0.02, 0.4, 0.13, { decay: 0.17 });
+        Pn('A4', 0.08, 0.38, 0.12, { decay: 0.16 });
+        Pn('D5', 0.14, 0.34, 0.1, { decay: 0.15 });
+        break;
+      case 'straightflush': {
+        N(0.01, 0.12, 0.05, 'highpass');
+        const run = ['D5', 'F#5', 'A5', 'D6', 'F#6'];
+        run.forEach((note, i) => Pn(note, 0.015 + i * 0.062, 0.38, 0.125, { decay: 0.18 }));
+        Pn('A6', 0.33, 0.3, 0.075, { decay: 0.16 });
+        break;
+      }
+      case 'jokerbomb':
+        S(0, 0.7, 130, 38, 0.36, { decay: 0.3, release: 0.18 });
+        N(0, 0.55, 0.16, 'lowpass', { decay: 0.17 });
+        N(0.02, 0.45, 0.07, 'highpass', { decay: 0.12 });
+        ['D4', 'A4', 'D5', 'F#5', 'A5', 'D6', 'F#6'].forEach((note, i) => {
+          Pn(note, 0.05 + i * 0.095, 0.5, i < 2 ? 0.12 : 0.11, { decay: 0.2 });
+        });
+        N(0.55, 0.32, 0.05, 'highpass', { decay: 0.1 });
+        break;
+      case 'roundWin': {
+        const run = ['D5', 'F#5', 'A5', 'D6'];
+        run.forEach((note, i) => Pn(note, i * 0.12, 0.42, 0.14, { decay: 0.18 }));
+        Pn('F#6', 0.48, 0.36, 0.075, { decay: 0.16 });
+        break;
+      }
+      case 'roundLose': {
+        const run = ['A4', 'F#4', 'E4', 'D4'];
+        run.forEach((note, i) => Pn(note, i * 0.15, 0.42, 0.12, { decay: 0.19 }));
+        break;
+      }
+      case 'gameWin': {
+        const run = ['D5', 'F#5', 'A5', 'D6', 'F#6', 'A6'];
+        run.forEach((note, i) => Pn(note, i * 0.105, 0.5, 0.13, { decay: 0.22 }));
+        Pn('D4', 0.66, 0.85, 0.1, { decay: 0.4 });
+        Pn('A4', 0.68, 0.85, 0.09, { decay: 0.4 });
+        Pn('D5', 0.7, 0.85, 0.09, { decay: 0.4 });
+        N(0.66, 0.3, 0.045, 'highpass');
+        break;
+      }
+      case 'gameLose': {
+        const run = ['F#5', 'E5', 'D5', 'A4', 'F#4'];
+        run.forEach((note, i) => Pn(note, i * 0.18, 0.55, 0.11, { decay: 0.25 }));
+        break;
+      }
+      default:
+        return null;
+    }
+    normalizeMix(mix, { peak: SFX_PEAK[name] == null ? 0.6 : SFX_PEAK[name] });
+    return mix;
+  }
+
+  // ── 浏览器里的音频管理器 ────────────────────────────────────────────────
+  const MUSIC_GAIN = 0.6;
+  const SFX_GAIN = 0.7;
+  const MASTER_GAIN = 0.9;
+  const MUSIC_SAMPLE_RATE = 32000;
+
+  function readPref(key, fallback) {
+    try {
+      if (typeof localStorage === 'undefined') return fallback;
+      const v = localStorage.getItem(key);
+      return v == null ? fallback : v === '1';
+    } catch (err) {
+      return fallback;
+    }
+  }
+  function writePref(key, value) {
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(key, value ? '1' : '0');
+    } catch (err) { /* file:// 或隐私模式可能禁掉 storage */ }
+  }
+
+  const MUSIC_WORKER_GLUE = "self.onmessage = function (ev) { try { var d = ev.data || {}; if (d.type === 'music') { var m = self.GuandanAudio.synthesizeMusic(d.sampleRate || 32000, d.seed); self.postMessage({ type: 'music', sampleRate: m.sampleRate, seed: m.seed, plan: m.plan, duration: m.duration, bars: m.bars, bpm: m.bpm, L: m.L, R: m.R }, [m.L.buffer, m.R.buffer]); } } catch (err) { self.postMessage({ type: 'error', message: String((err && err.stack) || err) }); } };";
+
+  class AudioManager {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.musicGain = null;       // 音乐总线：开关和总声量
+      this.sfxGain = null;
+      this.musicSource = null;     // 当前曲目的循环源
+      this.musicBuffer = null;
+      this.musicTrack = null;      // { source, gain, buffer }
+      this.musicData = null;
+      this.musicSeed = this._randomSeed();
+      this.musicWorker = null;
+      this.musicRenderPending = false;
+      this.musicPrefetchTimer = null;
+      this.sessionStarted = false;
+      this.matchStarted = false;
+      this.pendingSeed = null;
+      this.pendingData = null;
+      this.pendingWorker = null;
+      this.pendingRenderPending = false;
+      this.pendingActivate = false;
+      this.sfxBuffers = new Map();
+      this.musicEnabled = readPref('guandan.audio.music', true);
+      this.sfxEnabled = readPref('guandan.audio.sfx', true);
+      this._visibilityBound = false;
+      if (this.musicEnabled && typeof window !== 'undefined') {
+        // 第一场的音乐在标题页就开始合成。
+        this.musicPrefetchTimer = setTimeout(() => {
+          this.musicPrefetchTimer = null;
+          this._prefetchMusic();
+        }, 300);
+      }
+    }
+
+    _randomSeed() {
+      return Math.floor(Math.random() * 0xFFFFFFFF) >>> 0;
+    }
+
+    _newSongSeed() {
+      const samePlan = (a, b) => a && b
+        && a.keyOffset === b.keyOffset && a.bpm === b.bpm
+        && a.aIndex === b.aIndex && a.bIndex === b.bIndex
+        && a.accompaniment === b.accompaniment && a.percussion === b.percussion;
+      const current = this.musicData && this.musicData.plan;
+      const pending = this.pendingData && this.pendingData.plan;
+      let seed = this._randomSeed();
+      for (let i = 0; i < 12; i++) {
+        const plan = makeMusicPlan(seed);
+        if (!samePlan(plan, current) && !samePlan(plan, pending)) break;
+        seed = this._randomSeed();
+      }
+      return seed;
+    }
+
+    _makeBuffer(data, sampleRate) {
+      const sr = sampleRate || this.ctx.sampleRate;
+      const buffer = this.ctx.createBuffer(2, data.L.length, sr);
+      buffer.copyToChannel(data.L, 0);
+      buffer.copyToChannel(data.R, 1);
+      return buffer;
+    }
+
+    _spawnMusicWorker(seed, onData, onError) {
+      if (typeof window === 'undefined' || typeof Worker === 'undefined' || typeof Blob === 'undefined') return null;
+      const srcEl = typeof document !== 'undefined' ? document.getElementById('guandanAudioLib') : null;
+      if (!srcEl) return null;
+      let url = null;
+      try {
+        const blob = new Blob([srcEl.textContent, '\n', MUSIC_WORKER_GLUE], { type: 'application/javascript' });
+        url = URL.createObjectURL(blob);
+        let worker;
+        try {
+          worker = new Worker(url);
+        } catch (err) {
+          URL.revokeObjectURL(url);
+          return null;
+        }
+        const cleanup = () => {
+          try { URL.revokeObjectURL(url); } catch (err) { /* 忽略 */ }
+          try { worker.terminate(); } catch (err) { /* 忽略 */ }
+        };
+        worker.onmessage = (ev) => {
+          cleanup();
+          if (ev.data && ev.data.type === 'music') onData(ev.data);
+          else onError();
+        };
+        worker.onerror = () => {
+          cleanup();
+          onError();
+        };
+        try {
+          worker.postMessage({ type: 'music', sampleRate: MUSIC_SAMPLE_RATE, seed });
+        } catch (err) {
+          cleanup();
+          return null;
+        }
+        return worker;
+      } catch (err) {
+        if (url) {
+          try { URL.revokeObjectURL(url); } catch (e2) { /* 忽略 */ }
+        }
+        return null;
+      }
+    }
+
+    _newTrack(data, gainValue) {
+      const buffer = this._makeBuffer(data, data.sampleRate || MUSIC_SAMPLE_RATE);
+      const gain = this.ctx.createGain();
+      gain.gain.value = gainValue;
+      gain.connect(this.musicGain);
+      const source = this.ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.connect(gain);
+      source.start(0);
+      return { source, gain, buffer };
+    }
+
+    _rampTrackGain(gainNode, target, now, seconds) {
+      gainNode.gain.cancelScheduledValues(now);
+      gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+      gainNode.gain.linearRampToValueAtTime(target, now + seconds);
+    }
+
+    unlock() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return true;
+      }
+      const Ctor = (typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext));
+      if (!Ctor) return false;
+      try {
+        this.ctx = new Ctor();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = MASTER_GAIN;
+        this.master.connect(this.ctx.destination);
+        this.musicGain = this.ctx.createGain();
+        this.musicGain.gain.value = 0;
+        this.musicGain.connect(this.master);
+        this.sfxGain = this.ctx.createGain();
+        this.sfxGain.gain.value = SFX_GAIN;
+        this.sfxGain.connect(this.master);
+        if (typeof document !== 'undefined' && !this._visibilityBound) {
+          this._visibilityBound = true;
+          document.addEventListener('visibilitychange', () => {
+            if (!this.ctx) return;
+            if (document.hidden) {
+              this.master.gain.cancelScheduledValues(this.ctx.currentTime);
+              this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+            } else {
+              this.master.gain.cancelScheduledValues(this.ctx.currentTime);
+              this.master.gain.setTargetAtTime(MASTER_GAIN, this.ctx.currentTime, 0.16);
+              if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+            }
+          });
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return true;
+      } catch (err) {
+        this.ctx = null;
+        this.master = null;
+        this.musicGain = null;
+        this.sfxGain = null;
+        return false;
+      }
+    }
+
+    _fadeMusic(target, seconds) {
+      if (!this.musicGain || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      this.musicGain.gain.cancelScheduledValues(now);
+      this.musicGain.gain.setValueAtTime(this.musicGain.gain.value, now);
+      this.musicGain.gain.linearRampToValueAtTime(target, now + (seconds == null ? 0.6 : seconds));
+    }
+
+    _ensureMusicSource() {
+      if (this.musicSource || !this.ctx || !this.musicData) return;
+      const track = this._newTrack(this.musicData, 1);
+      this.musicTrack = track;
+      this.musicSource = track.source;
+      this.musicBuffer = track.buffer;
+    }
+
+    _switchMusic(data, seed) {
+      this.musicData = data;
+      this.musicSeed = seed;
+      if (!this.ctx) {
+        this.musicSource = null;
+        this.musicBuffer = null;
+        this.musicTrack = null;
+        return;
+      }
+      const old = this.musicTrack;
+      const track = this._newTrack(data, old ? 0 : 1);
+      this.musicTrack = track;
+      this.musicSource = track.source;
+      this.musicBuffer = track.buffer;
+      if (old) {
+        const now = this.ctx.currentTime;
+        const fade = 0.55;
+        this._rampTrackGain(old.gain, 0, now, fade);
+        this._rampTrackGain(track.gain, 1, now, fade);
+        setTimeout(() => {
+          try { old.source.stop(); } catch (err) { /* 已停止 */ }
+          try { old.source.disconnect(); old.gain.disconnect(); } catch (err) { /* 忽略 */ }
+        }, (fade + 0.2) * 1000);
+      } else if (this.musicEnabled) {
+        const now = this.ctx.currentTime;
+        this.musicGain.gain.cancelScheduledValues(now);
+        this.musicGain.gain.value = MUSIC_GAIN;
+      }
+    }
+
+    _startMusicIfPossible() {
+      if (!this.ctx || !this.musicData || !this.musicEnabled) return;
+      const fresh = !this.musicSource;
+      this._ensureMusicSource();
+      if (!this.musicSource) return;
+      if (fresh) {
+        const now = this.ctx.currentTime;
+        this.musicGain.gain.cancelScheduledValues(now);
+        this.musicGain.gain.value = MUSIC_GAIN;
+      } else {
+        this._fadeMusic(MUSIC_GAIN, 0.5);
+      }
+    }
+
+    _prefetchMusic() {
+      if (this.musicData) return true;
+      if (this.musicRenderPending) return true;
+      this.musicRenderPending = true;
+      const worker = this._spawnMusicWorker(this.musicSeed, (data) => {
+        this.musicRenderPending = false;
+        this.musicWorker = null;
+        if (!this.musicData) this.musicData = data;
+        this._onMusicDataReady();
+      }, () => {
+        this.musicRenderPending = false;
+        this.musicWorker = null;
+        this._onMusicDataReady();
+      });
+      if (!worker) {
+        this.musicRenderPending = false;
+        return false;
+      }
+      this.musicWorker = worker;
+      return true;
+    }
+
+    _onMusicDataReady() {
+      if (!this.sessionStarted || !this.musicEnabled) return;
+      if (this.musicSource) return;
+      if (!this.musicData) {
+        // Worker 不可用或失败时的退路：在主线程合成（少见）。
+        this.musicData = synthesizeMusic(MUSIC_SAMPLE_RATE, this.musicSeed);
+      }
+      this._startMusicIfPossible();
+    }
+
+    _startPendingRender(seed) {
+      if (this.pendingRenderPending) return true;
+      this.pendingSeed = seed;
+      this.pendingRenderPending = true;
+      const worker = this._spawnMusicWorker(seed, (data) => {
+        this.pendingRenderPending = false;
+        this.pendingWorker = null;
+        this.pendingData = data;
+        this._onPendingMusicReady();
+      }, () => {
+        this.pendingRenderPending = false;
+        this.pendingWorker = null;
+        this.pendingData = null;
+        this._onPendingMusicFailed();
+      });
+      if (!worker) {
+        this.pendingRenderPending = false;
+        return false;
+      }
+      this.pendingWorker = worker;
+      return true;
+    }
+
+    _onPendingMusicReady() {
+      if (this.pendingActivate) this._activatePendingMusic();
+    }
+
+    _onPendingMusicFailed() {
+      if (this.pendingActivate) this._fallbackPendingMusic();
+    }
+
+    _fallbackPendingMusic() {
+      if (this.pendingSeed == null) this.pendingSeed = this._newSongSeed();
+      this.pendingData = synthesizeMusic(MUSIC_SAMPLE_RATE, this.pendingSeed);
+      this.pendingRenderPending = false;
+      this.pendingActivate = false;
+      this._activatePendingMusic();
+    }
+
+    _activatePendingMusic() {
+      if (this.pendingData) {
+        const data = this.pendingData;
+        const seed = this.pendingSeed;
+        this.pendingData = null;
+        this.pendingSeed = null;
+        this.pendingRenderPending = false;
+        this.pendingActivate = false;
+        this.pendingWorker = null;
+        this._switchMusic(data, seed);
+        return;
+      }
+      this.pendingActivate = true;
+      if (this.pendingRenderPending) return;
+      if (this.pendingSeed == null) this.pendingSeed = this._newSongSeed();
+      if (!this._startPendingRender(this.pendingSeed)) this._fallbackPendingMusic();
+    }
+
+    prefetchNextMusic() {
+      if (this.pendingData || this.pendingRenderPending) return true;
+      this.pendingSeed = this._newSongSeed();
+      return this._startPendingRender(this.pendingSeed);
+    }
+
+    startMatchMusic() {
+      this.sessionStarted = true;
+      if (!this.unlock()) return;
+      if (!this.matchStarted) {
+        this.matchStarted = true;
+        if (this.musicEnabled) this.startMusicIfEnabled();
+        return;
+      }
+      // 后续的每一整场：如果已经预合成下一首就换；否则边放旧曲边合成，好了淡入。
+      this._activatePendingMusic();
+    }
+
+    startSession() {
+      this.startMatchMusic();
+    }
+
+    startMusicIfEnabled() {
+      if (!this.musicEnabled || !this.sessionStarted) return;
+      if (!this.unlock()) return;
+      if (!this.musicData) {
+        if (this._prefetchMusic()) return; // 合成完成后会自动接上
+        this.musicData = synthesizeMusic(MUSIC_SAMPLE_RATE, this.musicSeed);
+      }
+      this._startMusicIfPossible();
+    }
+
+    setMusicEnabled(enabled) {
+      const value = !!enabled;
+      if (this.musicEnabled === value) return;
+      this.musicEnabled = value;
+      writePref('guandan.audio.music', value);
+      if (value) this.startMusicIfEnabled();
+      else this._fadeMusic(0, 0.25);
+    }
+
+    setSfxEnabled(enabled) {
+      const value = !!enabled;
+      if (this.sfxEnabled === value) return;
+      this.sfxEnabled = value;
+      writePref('guandan.audio.sfx', value);
+    }
+
+    playSfx(name) {
+      if (!this.sfxEnabled) return;
+      if (!this.unlock()) return;
+      let buffer = this.sfxBuffers.get(name);
+      if (buffer === undefined) {
+        const data = synthesizeSfx(name, this.ctx.sampleRate);
+        if (!data) return;
+        buffer = this._makeBuffer(data, this.ctx.sampleRate);
+        this.sfxBuffers.set(name, buffer);
+      }
+      const source = this.ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(this.sfxGain);
+      source.start(0);
+    }
+  }
+
+  return {
+    AudioManager,
+    synthesizeMusic,
+    makeMusicPlan,
+    synthesizeSfx,
+    SFX_NAMES: Object.keys(SFX_DURATION),
+    SFX_PEAK,
+    SFX_DURATION,
+    midiFromName,
+    midiToFreq,
+  };
+});
+</script>
+<script>(function () {
+  'use strict';
+
+  const G = window.GuandanLogic;
+  const AudioCtor = window.GuandanAudio;
+  const sound = AudioCtor ? new AudioCtor.AudioManager() : null;
+  // 座位位置固定；AI 的称呼从下面的牌友名册里每局重抽。
+  const PLAYERS = [
+    { role: '' },
+    { role: '右家' },
+    { role: '对家' },
+    { role: '左家' },
+  ];
+  // 每个名字的取字（头像字）都不相同：老陈→陈、阿玫→玫、小马→马、王姐→王。
+  const AI_NAME_POOL = [
+    '老陈', '老周', '老李', '老吴', '老孙', '老唐', '老胡', '老冯', '老郑', '老赵',
+    '老徐', '老何', '老郭', '老罗', '老梁', '老宋', '老韩', '老袁', '老谢', '老彭',
+    '阿玫', '阿强', '阿芳', '阿杰', '阿珍', '阿凯', '阿琴', '阿伟', '阿丽', '阿勇',
+    '阿欣', '阿宁', '阿康', '阿琪', '阿峰', '阿宝',
+    '小马', '小许', '小苏', '小丁', '小秦', '小夏', '小顾', '小沈', '小陆', '小江',
+    '王姐', '刘叔', '玲姐', '大鹏', '梅姨',
+  ];
+  const POSITION_NAMES = ['头游', '二游', '三游', '末游'];
+  const TEAM_NAMES = ['我方', '对方'];
+
+  const ui = {
+    startScreen: document.getElementById('startScreen'),
+    gameScreen: document.getElementById('gameScreen'),
+    startBtn: document.getElementById('startBtn'),
+    startRulesBtn: document.getElementById('startRulesBtn'),
+    rulesBtn: document.getElementById('rulesBtn'),
+    newGameBtn: document.getElementById('newGameBtn'),
+    historyBtn: document.getElementById('historyBtn'),
+    currentLevel: document.getElementById('currentLevel'),
+    teamLevel0: document.getElementById('teamLevel0'),
+    teamLevel1: document.getElementById('teamLevel1'),
+    seat1: document.getElementById('seat1'),
+    seat2: document.getElementById('seat2'),
+    seat3: document.getElementById('seat3'),
+    trickLabel: document.getElementById('trickLabel'),
+    trickCards: document.getElementById('trickCards'),
+    tableFelt: document.getElementById('tableFelt'),
+    selfShelf: document.getElementById('selfShelf'),
+    turnStatus: document.getElementById('turnStatus'),
+    hand: document.getElementById('hand'),
+    playerCount: document.getElementById('playerCount'),
+    playerDock: document.getElementById('playerDock'),
+    playerPrompt: document.getElementById('playerPrompt'),
+    actionBar: document.getElementById('actionBar'),
+    modalLayer: document.getElementById('modalLayer'),
+    toast: document.getElementById('toast'),
+    soundBtn: document.getElementById('soundBtn'),
+    soundPanel: document.getElementById('soundPanel'),
+    musicToggle: document.getElementById('musicToggle'),
+    sfxToggle: document.getElementById('sfxToggle'),
+    teamTag: document.getElementById('teamTag'),
+  };
+
+  const state = {
+    engine: new G.Engine(),
+    screen: 'start',
+    selected: new Set(),
+    hintList: [],
+    hintIndex: -1,
+    hintSig: null,
+    awaitingTribute: null,
+    pendingPlan: null,
+    modalKind: null,
+    modalClosable: false,
+    modalFocus: null,
+    epoch: 0,
+    timer: null,
+    toastTimer: null,
+    resultOpen: false,
+    names: ['你', '阿玫', '老陈', '老周'],
+    lastAINames: null,
+    tricks: [],
+    currentTrick: null,
+    trickActions: [null, null, null, null],
+    historyTab: 'all',
+    historyPausedAI: false,
+  };
+
+  function avatarInitial(name) {
+    if (!name) return '';
+    if (name.length > 1 && '老小阿大'.includes(name[0])) return name[1];
+    return name[0];
+  }
+  function pickAINames() {
+    const previous = new Set(state.lastAINames || []);
+    let pool = AI_NAME_POOL.filter((name) => !previous.has(name));
+    if (pool.length < 3) pool = AI_NAME_POOL.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, 3);
+  }
+  function assignPlayerNames() {
+    const picked = pickAINames();
+    state.names = ['你', ...picked];
+    state.lastAINames = picked.slice();
+  }
+  function playerName(seat) {
+    if (seat === 0) return '你';
+    const p = PLAYERS[seat];
+    return (p.role ? p.role + ' · ' : '') + state.names[seat];
+  }
+  function shortName(seat) {
+    return seat === 0 ? '你' : state.names[seat];
+  }
+
+  // ── 本圈出牌与整局历史 ────────────────────────────────────────────────
+  function resetTrickHistory() {
+    state.tricks = [];
+    state.currentTrick = null;
+    state.trickActions = [null, null, null, null];
+    state.historyTab = 'all';
+  }
+
+  function ensureTrick() {
+    if (!state.currentTrick) {
+      const trick = { number: state.tricks.length + 1, actions: [], ended: false };
+      state.tricks.push(trick);
+      state.currentTrick = trick;
+    }
+    return state.currentTrick;
+  }
+
+  // 每次引擎动作后调用：既留下本圈每个座位的最新动作，也留下整手牌的完整记录。
+  function recordAction(event) {
+    if (!event || (event.type !== 'play' && event.type !== 'pass')) return;
+    const trick = ensureTrick();
+    const seat = event.player;
+    if (event.type === 'play') {
+      trick.actions.push({ type: 'play', seat, move: event.move });
+      state.trickActions[seat] = { type: 'play', move: event.move };
+      if (event.roundEnded) {
+        trick.ended = true;
+        state.currentTrick = null;
+        state.trickActions = [null, null, null, null];
+      }
+    } else {
+      trick.actions.push({ type: 'pass', seat });
+      state.trickActions[seat] = { type: 'pass' };
+      if (event.trickEnded) {
+        trick.ended = true;
+        state.currentTrick = null;
+        state.trickActions = [null, null, null, null];
+      }
+    }
+  }
+  function rankLabel(level) {
+    return G.rankText(level);
+  }
+  function showScreen(name) {
+    state.screen = name;
+    ui.startScreen.hidden = name !== 'start';
+    ui.gameScreen.hidden = name !== 'game';
+  }
+  function clearTimer() {
+    if (state.timer != null) {
+      clearTimeout(state.timer);
+      state.timer = null;
+    }
+  }
+  function toast(message, ms) {
+    if (state.toastTimer != null) clearTimeout(state.toastTimer);
+    ui.toast.textContent = message;
+    ui.toast.classList.add('show');
+    state.toastTimer = setTimeout(() => {
+      ui.toast.classList.remove('show');
+      state.toastTimer = null;
+    }, ms || 3400);
+  }
+  function sfx(name) {
+    if (!sound) return;
+    try { sound.playSfx(name); } catch (err) { /* 没有音频能力时保持安静 */ }
+  }
+  const MOVE_SFX = {
+    single: 'single', pair: 'pair', triple: 'triple', fullhouse: 'fullhouse',
+    straight: 'straight', pairseq: 'pairseq', steel: 'steel',
+    bomb: 'bomb', straightflush: 'straightflush', jokerbomb: 'jokerbomb',
+  };
+  function playMoveSfx(move) {
+    if (!move) return;
+    sfx(MOVE_SFX[move.type] || 'single');
+  }
+  function updateSoundUI() {
+    if (!ui.musicToggle) return;
+    const hasAudio = !!sound;
+    const musicOn = !!(sound && sound.musicEnabled);
+    const sfxOn = !!(sound && sound.sfxEnabled);
+    ui.musicToggle.textContent = musicOn ? '开' : '关';
+    ui.musicToggle.setAttribute('aria-checked', musicOn ? 'true' : 'false');
+    ui.musicToggle.classList.toggle('on', musicOn);
+    ui.musicToggle.disabled = !hasAudio;
+    ui.sfxToggle.textContent = sfxOn ? '开' : '关';
+    ui.sfxToggle.setAttribute('aria-checked', sfxOn ? 'true' : 'false');
+    ui.sfxToggle.classList.toggle('on', sfxOn);
+    ui.sfxToggle.disabled = !hasAudio;
+  }
+  function openSoundPanel() {
+    ui.soundPanel.hidden = false;
+    ui.soundBtn.setAttribute('aria-expanded', 'true');
+    updateSoundUI();
+  }
+  function closeSoundPanel() {
+    if (!ui.soundPanel || ui.soundPanel.hidden) return;
+    ui.soundPanel.hidden = true;
+    ui.soundBtn.setAttribute('aria-expanded', 'false');
+  }
+  function toggleSoundPanel() {
+    if (ui.soundPanel.hidden) openSoundPanel();
+    else closeSoundPanel();
+  }
+  function hideToast() {
+    if (state.toastTimer != null) {
+      clearTimeout(state.toastTimer);
+      state.toastTimer = null;
+    }
+    ui.toast.classList.remove('show');
+    ui.toast.textContent = '';
+  }
+  function clearHints() {
+    state.hintList = [];
+    state.hintIndex = -1;
+    state.hintSig = null;
+  }
+  function humanTurn() {
+    return state.screen === 'game' && !state.awaitingTribute && state.engine.phase === 'play' && state.engine.turn === 0 && state.engine.active[0];
+  }
+
+  // ── 牌面 DOM ────────────────────────────────────────────────────────────
+  function cardAria(card) {
+    if (card.rank >= 15) return G.rankText(card.rank);
+    const suit = G.SUIT_NAMES[card.suit];
+    const lvl = card.rank === state.engine.currentLevel ? '，级牌' : '';
+    const wild = G.isWild(card, state.engine.currentLevel) ? '，百搭' : '';
+    return `${suit}${G.rankText(card.rank)}${lvl}${wild}`;
+  }
+  const JOKER_FIGURE = `
+    <g stroke="#3b2418" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M18 63 L9 75 L21 70 L27 77 L32 70 L37 77 L43 70 L55 75 L46 63 Z" fill="#2d7c69"/>
+      <circle cx="9" cy="75" r="2.4" fill="#e3aa4b"/>
+      <circle cx="55" cy="75" r="2.4" fill="#e3aa4b"/>
+      <ellipse cx="32" cy="50" rx="18.5" ry="16.5" fill="#f8e6cb"/>
+      <circle cx="13.5" cy="50" r="4.6" fill="#f8e6cb"/>
+      <circle cx="50.5" cy="50" r="4.6" fill="#f8e6cb"/>
+      <ellipse cx="25" cy="47" rx="2.2" ry="3.1" fill="#271810" stroke="none"/>
+      <ellipse cx="39" cy="47" rx="2.2" ry="3.1" fill="#271810" stroke="none"/>
+      <path d="M20.2 41.4 Q24.8 38.4 29.4 41.2" fill="none" stroke-width="1.7"/>
+      <path d="M34.6 41.2 Q39.2 38.4 43.8 41.4" fill="none" stroke-width="1.7"/>
+      <circle cx="20.5" cy="55" r="3.1" fill="#e57d6a" stroke="none" opacity=".7"/>
+      <circle cx="43.5" cy="55" r="3.1" fill="#e57d6a" stroke="none" opacity=".7"/>
+      <circle cx="32" cy="51.5" r="2.6" fill="#c94838" stroke-width="1.2"/>
+      <path d="M23 56 Q32 59 41 56 Q37 64 32 64 Q27 64 23 56 Z" fill="#631d18" stroke-width="1.5"/>
+      <path d="M27.5 60.2 Q32 63.3 36.5 60.2" fill="none" stroke="#e8897b" stroke-width="1.8"/>
+      <path d="M10 32 C9 23 7 17 4 11 C13 11 20 17 24 27 Z" fill="#c0392b"/>
+      <path d="M21 29 C24 18 28 11 32 5 C36 11 40 18 43 29 Z" fill="#e0aa50"/>
+      <path d="M40 27 C44 17 51 11 60 11 C57 17 55 23 54 32 Z" fill="#2d7c69"/>
+      <path d="M11 30 Q32 23 53 30 L51.5 38 Q32 31 12.5 38 Z" fill="#c0392b"/>
+      <circle cx="4" cy="10" r="3.2" fill="#e9b85e"/>
+      <circle cx="32" cy="5" r="3.6" fill="#e9b85e"/>
+      <circle cx="60" cy="10" r="3.2" fill="#e9b85e"/>
+    </g>`;
+  function jokerFace(where) {
+    return `<svg class="joker-svg ${where}" viewBox="0 0 64 80" width="64" height="80" aria-hidden="true" focusable="false">${JOKER_FIGURE}</svg>`;
+  }
+
+  function cardHtml(card, opts) {
+    const o = opts || {};
+    const level = state.engine.currentLevel;
+    const red = card.suit === 1 || card.suit === 3 || card.rank === 16;
+    const joker = card.rank >= 15;
+    const wild = G.isWild(card, level);
+    const classes = ['card'];
+    if (red) classes.push('red');
+    if (joker) classes.push('joker', card.rank === 16 ? 'big' : 'small');
+    if (wild) classes.push('wild');
+    if (o.selected) classes.push('selected');
+    if (o.eligible) classes.push('eligible');
+    if (o.ineligible) classes.push('ineligible');
+    if (o.locked) classes.push('locked');
+    let inner = '';
+    if (joker) {
+      inner = jokerFace('corner') + jokerFace('center');
+    } else {
+      const suit = G.SUITS[card.suit];
+      inner = `<span class="card-ranks"><span class="card-rank">${G.rankText(card.rank)}</span><span class="card-suit">${suit}</span></span><span class="card-center">${suit}</span>`;
+      if (card.rank === level) inner += `<span class="card-badge${wild ? '' : ' level'}">${wild ? '配' : '级'}</span>`;
+    }
+    if (o.tag === 'div') {
+      return `<div class="${classes.join(' ')}" aria-hidden="true">${inner}</div>`;
+    }
+    return `<button type="button" class="${classes.join(' ')}" data-card-id="${card.id}" aria-pressed="${o.selected ? 'true' : 'false'}" aria-label="${cardAria(card)}">${inner}</button>`;
+  }
+
+  // ── 顶部 / 牌桌 ─────────────────────────────────────────────────────────
+  function renderHeader() {
+    const e = state.engine;
+    ui.currentLevel.textContent = rankLabel(e.currentLevel);
+    ui.teamLevel0.textContent = rankLabel(e.teamLevels[0]);
+    ui.teamLevel1.textContent = rankLabel(e.teamLevels[1]);
+    const humanCount = e.hands[0].length;
+    ui.playerCount.textContent = humanCount > 0 ? `${humanCount} 张` : '已出完';
+    ui.playerCount.classList.toggle('low', humanCount > 0 && humanCount <= 10);
+    ui.teamTag.textContent = `与 ${state.names[2]} 同队`;
+    const allowed = e.phase === 'play' && e.turn === 0 && !state.awaitingTribute && !state.modalKind;
+    ui.rulesBtn.disabled = !allowed;
+    ui.newGameBtn.disabled = !allowed;
+    // 记录可以在电脑思考时查看；打开后电脑会暂停，关闭再继续。
+    if (ui.historyBtn) ui.historyBtn.disabled = !(e.phase === 'play' || e.phase === 'tribute');
+  }
+
+  function actionShelfHtml(action) {
+    if (!action) return '';
+    if (action.type === 'pass') return '<span class="trick-pass">不要</span>';
+    if (action.type === 'play' && action.move) {
+      const cards = G.sortHand(action.move.cards, state.engine.currentLevel);
+      return `<div class="shelf-cards">${cards.map((c) => cardHtml(c, { tag: 'div', locked: true })).join('')}</div>`;
+    }
+    return '';
+  }
+
+  function renderSelfShelf() {
+    if (!ui.selfShelf) return;
+    const html = actionShelfHtml(state.trickActions[0]);
+    ui.selfShelf.innerHTML = html ? `<span class="self-shelf-caption" aria-hidden="true">你本圈</span>${html}` : '';
+    ui.selfShelf.hidden = !html;
+    const cards = ui.selfShelf.querySelector('.shelf-cards');
+    if (cards) layoutCardStrip(cards);
+  }
+
+  function renderSeat(seat) {
+    const e = state.engine;
+    const p = PLAYERS[seat];
+    const name = state.names[seat];
+    const el = seat === 1 ? ui.seat1 : seat === 2 ? ui.seat2 : ui.seat3;
+    const positionClass = seat === 1 ? 'seat-right' : seat === 2 ? 'seat-top' : 'seat-left';
+    const classes = ['seat', positionClass];
+    if (seat === 2) classes.push('partner');
+    if (e.phase === 'play' && e.turn === seat) classes.push('turn');
+    if (!e.active[seat]) classes.push('out');
+    el.className = classes.join(' ');
+    let mark = '';
+    if (!e.active[seat]) mark = '<span class="seat-mark pass">已出完</span>';
+    else if (e.phase === 'play' && e.turn === seat) mark = '<span class="seat-mark">思考中</span>';
+    const count = e.hands[seat].length;
+    const low = count > 0 && count <= 10 ? ' low' : '';
+    const countText = count > 0 ? `剩 ${count} 张` : '已出完';
+    const shelf = actionShelfHtml(state.trickActions[seat]);
+    el.dataset.historySeat = String(seat);
+    el.title = '查看本局出牌记录';
+    el.innerHTML = `<div class="avatar">${avatarInitial(name)}</div><div class="seat-text"><span class="seat-name"><span class="seat-role">${p.role} · </span>${name}</span><span class="seat-meta${low}">${countText}</span></div>${mark}${shelf ? `<div class="seat-shelf">${shelf}</div>` : ''}`;
+    const shelfCards = el.querySelector('.seat-shelf .shelf-cards');
+    if (shelfCards) layoutCardStrip(shelfCards);
+  }
+
+  function renderSeats() {
+    renderSeat(1);
+    renderSeat(2);
+    renderSeat(3);
+  }
+
+  function renderTrick() {
+    const e = state.engine;
+    if (e.topPlay) {
+      ui.trickLabel.textContent = `${playerName(e.topPlayer)} 出 · ${G.moveDescription(e.topPlay)}`;
+      const cards = G.sortHand(e.topPlay.cards, e.currentLevel);
+      ui.trickCards.innerHTML = cards.map((c) => cardHtml(c, { tag: 'div', locked: true })).join('');
+      layoutTrickCards();
+    } else if (e.phase === 'play') {
+      ui.trickLabel.textContent = '新的一圈';
+      ui.trickCards.innerHTML = '<div class="trick-empty">起</div>';
+    } else if (e.phase === 'tribute') {
+      ui.trickLabel.textContent = '进贡还贡';
+      ui.trickCards.innerHTML = '<div class="trick-empty">贡</div>';
+    } else {
+      ui.trickLabel.textContent = '本局收桌';
+      ui.trickCards.innerHTML = '';
+    }
+    if (e.phase === 'play') {
+      if (!e.active[0]) ui.turnStatus.textContent = '你已出完，等待本局结束';
+      else if (e.turn === 0) ui.turnStatus.textContent = e.topPlay ? '轮到你接牌' : '你先领出';
+      else ui.turnStatus.innerHTML = `<span class="thinking-dots">${playerName(e.turn)} 思考中</span>`;
+    } else if (e.phase === 'tribute') {
+      ui.turnStatus.textContent = '等还贡完成';
+    } else {
+      ui.turnStatus.textContent = '这一局到这里';
+    }
+  }
+
+  function selectionInfo() {
+    const e = state.engine;
+    if (!e || e.phase !== 'play' || state.screen !== 'game' || state.awaitingTribute) return null;
+    if (state.selected.size === 0) return { cards: [], move: null, valid: false, beats: false };
+    const cards = e.hands[0].filter((c) => state.selected.has(c.id));
+    if (cards.length !== state.selected.size) return { cards, move: null, valid: false, beats: false };
+    const move = G.identifyMove(cards, e.currentLevel);
+    if (!move) return { cards, move: null, valid: false, beats: false };
+    return { cards, move, valid: true, beats: !e.topPlay || G.beats(move, e.topPlay) };
+  }
+
+  function canConfirmTribute() {
+    if (!state.awaitingTribute) return false;
+    if (state.selected.size !== 1) return false;
+    const id = Array.from(state.selected)[0];
+    return state.awaitingTribute.eligible.some((c) => c.id === id);
+  }
+
+  function renderPlayerPrompt() {
+    const e = state.engine;
+    let html = '';
+    if (state.awaitingTribute) {
+      const entry = state.awaitingTribute;
+      const plan = state.pendingPlan;
+      const payment = plan && plan.payments.find((p) => p.receiver === entry.receiver);
+      const incoming = payment ? `${shortName(payment.giver)} 进贡 ${G.cardText(payment.card)}，` : '';
+      const chosen = e.hands[0].find((c) => state.selected.has(c.id));
+      if (chosen && entry.eligible.some((c) => c.id === chosen.id)) {
+        html = `${incoming}还贡给 ${shortName(entry.giver)}：已选 <span class="good">${G.cardText(chosen)}</span>，点「确认还贡」`;
+      } else {
+        html = `${incoming}还贡给 ${shortName(entry.giver)}：选一张牌点不超过 10 的牌`;
+      }
+    } else if (e.phase === 'play') {
+      if (e.turn !== 0) {
+        html = !e.active[0] ? '你已出完，等待本局结束' : `${playerName(e.turn)} 正在出牌`;
+      } else if (!e.active[0]) {
+        html = '你已出完，等待本局结束';
+      } else {
+        const info = selectionInfo();
+        if (!info || info.cards.length === 0) html = e.topPlay ? '选牌，压过上家的牌' : '你先领出：选牌出牌';
+        else if (!info.valid) html = '<span class="bad">这手牌不是合法牌型</span>';
+        else if (!info.beats) html = '<span class="bad">这手牌压不过上家</span>';
+        else html = `<span class="good">将出：${G.moveDescription(info.move)}</span>`;
+      }
+    } else if (e.phase === 'tribute') {
+      html = '进贡还贡中';
+    } else {
+      html = '这一局结束';
+    }
+    ui.playerPrompt.innerHTML = html;
+  }
+
+  function renderActionBar() {
+    const e = state.engine;
+    let html = '';
+    if (state.awaitingTribute) {
+      const ok = canConfirmTribute();
+      html += `<button type="button" class="btn btn-ghost" data-action="tribute-auto">自动还贡</button>`;
+      html += `<button type="button" class="btn btn-primary" data-action="tribute-confirm" ${ok ? '' : 'disabled'}>确认还贡</button>`;
+    } else if (e.phase === 'play') {
+      const mine = humanTurn();
+      const info = selectionInfo();
+      const canPlay = mine && info && info.valid && info.beats;
+      html += `<button type="button" class="btn btn-ghost" data-action="pass" ${mine && e.topPlay ? '' : 'disabled'}>不要</button>`;
+      html += `<button type="button" class="btn btn-ghost" data-action="hint" ${mine ? '' : 'disabled'}>提示</button>`;
+      html += `<button type="button" class="btn btn-primary" data-action="play" ${canPlay ? '' : 'disabled'}>出牌</button>`;
+    } else {
+      html += `<button type="button" class="btn btn-ghost" data-action="pass" disabled>不要</button>`;
+      html += `<button type="button" class="btn btn-ghost" data-action="hint" disabled>提示</button>`;
+      html += `<button type="button" class="btn btn-primary" data-action="play" disabled>出牌</button>`;
+    }
+    ui.actionBar.innerHTML = html;
+  }
+
+  function renderHand() {
+    const e = state.engine;
+    const cards = e.hands[0];
+    if (!cards.length) {
+      ui.hand.innerHTML = '<div class="hand-empty">已出完</div>';
+      return;
+    }
+    const width = ui.hand.clientWidth || window.innerWidth;
+    const n = cards.length;
+    let rows = 1;
+    const shortNarrowDesktop = window.innerWidth > 760 && window.innerWidth <= 820 && window.innerHeight < 680;
+    if (shortNarrowDesktop) rows = 1;
+    else if (width < 430 && n > 18) rows = 3;
+    else if (width < 820 && n > 10) rows = 2;
+    const perRow = Math.ceil(n / rows);
+    const eligibleIds = state.awaitingTribute ? new Set(state.awaitingTribute.eligible.map((c) => c.id)) : null;
+    const chunks = [];
+    for (let i = 0; i < n; i += perRow) chunks.push(cards.slice(i, i + perRow));
+    ui.hand.innerHTML = chunks.map((chunk) => {
+      const inner = chunk.map((card) => {
+        const selected = state.selected.has(card.id);
+        const eligible = eligibleIds ? eligibleIds.has(card.id) : false;
+        const ineligible = eligibleIds ? !eligible : false;
+        return cardHtml(card, { selected, eligible, ineligible });
+      }).join('');
+      return `<div class="hand-row">${inner}</div>`;
+    }).join('');
+    layoutHand();
+  }
+
+  function layoutTrickCards() {
+    const cards = Array.from(ui.trickCards.querySelectorAll('.card'));
+    cards.forEach((el) => { el.style.marginLeft = ''; });
+    if (cards.length < 2) return;
+    const width = ui.trickCards.clientWidth;
+    if (!width) return;
+    const cw = cards[0].getBoundingClientRect().width;
+    if (!cw) return;
+    const gap = 4;
+    const full = cards.length * cw + (cards.length - 1) * gap;
+    if (full <= width) {
+      cards.forEach((el, i) => { if (i > 0) el.style.marginLeft = `${gap}px`; });
+    } else {
+      const step = Math.max(cw * 0.5, (width - cw) / (cards.length - 1));
+      const overlap = cw - step;
+      cards.forEach((el, i) => { if (i > 0) el.style.marginLeft = `${-overlap}px`; });
+    }
+  }
+
+  function layoutCardStrip(container) {
+    const cards = Array.from(container.querySelectorAll('.card'));
+    cards.forEach((el) => { el.style.marginLeft = ''; });
+    if (cards.length < 2) return;
+    const width = container.clientWidth;
+    if (!width) return;
+    const cw = cards[0].getBoundingClientRect().width;
+    if (!cw) return;
+    const gap = 2;
+    const full = cards.length * cw + (cards.length - 1) * gap;
+    if (full <= width) {
+      cards.forEach((el, i) => { if (i > 0) el.style.marginLeft = `${gap}px`; });
+    } else {
+      const step = Math.max(cw * 0.45, (width - cw) / (cards.length - 1));
+      const overlap = cw - step;
+      cards.forEach((el, i) => { if (i > 0) el.style.marginLeft = `${-overlap}px`; });
+    }
+  }
+
+  function layoutHand() {
+    const rows = ui.hand.querySelectorAll('.hand-row');
+    rows.forEach((row) => {
+      const cards = Array.from(row.children);
+      if (!cards.length) return;
+      cards.forEach((el) => { el.style.marginLeft = ''; });
+      if (cards.length === 1) return;
+      const rowWidth = row.clientWidth;
+      const cw = cards[0].getBoundingClientRect().width;
+      if (!rowWidth || !cw) return;
+      const step = Math.min(cw - 4, Math.max(8, (rowWidth - cw) / (cards.length - 1)));
+      const overlap = cw - step;
+      cards.forEach((el, i) => {
+        if (i > 0) el.style.marginLeft = `${-overlap}px`;
+      });
+    });
+  }
+
+  function refreshSelection() {
+    ui.hand.querySelectorAll('.card[data-card-id]').forEach((el) => {
+      const on = state.selected.has(el.dataset.cardId);
+      el.classList.toggle('selected', on);
+      el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    renderPlayerPrompt();
+    renderActionBar();
+  }
+
+  function renderAll() {
+    if (state.screen !== 'game') return;
+    renderHeader();
+    renderSeats();
+    renderSelfShelf();
+    renderTrick();
+    renderHand();
+    renderPlayerPrompt();
+    renderActionBar();
+    ui.playerDock.classList.toggle('my-turn', humanTurn());
+  }
+
+  function layoutAndRefresh() {
+    if (state.screen === 'game') {
+      layoutTrickCards();
+      renderHand();
+      renderPlayerPrompt();
+      renderActionBar();
+    }
+  }
+
+  // ── 本局出牌记录 ────────────────────────────────────────────────────────
+  function historyActionHtml(action) {
+    const e = state.engine;
+    const live = action.type === 'play';
+    const what = live ? `出 · ${G.moveDescription(action.move)}` : '不要';
+    const cards = live
+      ? `<div class="history-cards">${G.sortHand(action.move.cards, e.currentLevel).map((c) => cardHtml(c, { tag: 'div', locked: true })).join('')}</div>`
+      : '';
+    return `<div class="history-action${live ? '' : ' pass'}"><div class="history-meta"><span class="history-who">${playerName(action.seat)}</span><span class="history-what">${what}</span></div>${cards}</div>`;
+  }
+
+  function historyListHtml() {
+    const filter = state.historyTab;
+    const tricks = state.tricks.filter((trick) => filter === 'all' || trick.actions.some((action) => String(action.seat) === filter));
+    if (!tricks.length) return '<p class="history-empty">这一局还没有人出牌。</p>';
+    return tricks.map((trick) => {
+      const actions = filter === 'all' ? trick.actions : trick.actions.filter((action) => String(action.seat) === filter);
+      return `<section class="history-trick">
+        <div class="history-trick-head"><span>第 ${trick.number} 圈</span>${trick.ended ? '<span class="history-ended">本圈结束</span>' : '<span class="history-live">进行中</span>'}</div>
+        ${actions.map(historyActionHtml).join('')}
+      </section>`;
+    }).join('');
+  }
+
+  function historyModalHtml() {
+    const e = state.engine;
+    const tabs = [['all', '全部'], ['0', '你'], ['1', PLAYERS[1].role], ['2', PLAYERS[2].role], ['3', PLAYERS[3].role]];
+    const tabHtml = tabs.map(([value, label]) => {
+      const on = state.historyTab === value;
+      return `<button type="button" class="history-tab${on ? ' on' : ''}" role="tab" aria-selected="${on ? 'true' : 'false'}" data-history-tab="${value}">${label}</button>`;
+    }).join('');
+    const paused = state.historyPausedAI ? '<span class="history-paused">已暂停电脑思考</span>' : '';
+    return `<div class="modal history-modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+      <button type="button" class="modal-close" data-modal-action="close" aria-label="关闭出牌记录">×</button>
+      <div class="modal-kicker">第 ${e.handNumber} 局 · 本局打 ${rankLabel(e.currentLevel)} ${paused}</div>
+      <h2 id="historyTitle">本局出牌记录</h2>
+      <div class="history-tabs" role="tablist" aria-label="按座位筛选">${tabHtml}</div>
+      <div class="history-list" id="historyList">${historyListHtml()}</div>
+      <div class="modal-actions"><button type="button" class="btn btn-primary" data-modal-action="close">关闭</button></div>
+    </div>`;
+  }
+
+  function updateHistoryModal() {
+    const modal = ui.modalLayer.querySelector('.history-modal');
+    if (!modal) return;
+    modal.querySelectorAll('[data-history-tab]').forEach((btn) => {
+      const on = btn.dataset.historyTab === state.historyTab;
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    const list = modal.querySelector('#historyList');
+    if (list) {
+      list.innerHTML = historyListHtml();
+      list.scrollTop = 0;
+    }
+  }
+
+  function openHistory(tab) {
+    if (state.modalKind || state.screen !== 'game') return;
+    const e = state.engine;
+    if (e.phase !== 'play' && e.phase !== 'tribute') return;
+    const pauseAI = e.phase === 'play' && e.turn !== 0;
+    if (pauseAI) {
+      clearTimer();
+      state.historyPausedAI = true;
+    } else {
+      state.historyPausedAI = false;
+    }
+    const filter = tab == null ? 'all' : String(tab);
+    state.historyTab = ['all', '0', '1', '2', '3'].includes(filter) ? filter : 'all';
+    showModal(historyModalHtml(), 'history', true);
+  }
+
+  // ── 弹层 ────────────────────────────────────────────────────────────────
+  function showModal(html, kind, closable) {
+    closeSoundPanel();
+    hideToast();
+    state.modalKind = kind;
+    state.modalClosable = !!closable;
+    ui.modalLayer.innerHTML = html;
+    ui.modalLayer.hidden = false;
+    ui.startScreen.inert = true;
+    ui.gameScreen.inert = true;
+    const modal = ui.modalLayer.querySelector('.modal');
+    if (modal) {
+      state.modalFocus = modal;
+      modal.focus();
+    }
+  }
+  function closeModal() {
+    if (ui.modalLayer.hidden) return;
+    const wasHistory = state.modalKind === 'history';
+    const resumeAI = state.historyPausedAI;
+    ui.modalLayer.hidden = true;
+    ui.modalLayer.innerHTML = '';
+    state.modalKind = null;
+    state.modalClosable = false;
+    state.historyPausedAI = false;
+    ui.startScreen.inert = false;
+    ui.gameScreen.inert = false;
+    state.modalFocus = null;
+    if (wasHistory && resumeAI) scheduleNext();
+  }
+
+  const RULES_HTML = `
+    <div class="modal rules-modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+      <button type="button" class="modal-close" data-modal-action="close" aria-label="关闭牌桌规矩">×</button>
+      <h2 id="rulesTitle">牌桌规矩</h2>
+      <div class="modal-kicker">常见竞技规则 · 本作微调</div>
+      <div class="rules-columns">
+        <div>
+          <h3>牌点与百搭</h3>
+          <ul>
+            <li>两副牌共 108 张，四人两两结对；你与对家一队。每人 27 张，按逆时针出牌，先出完为头游。</li>
+            <li>牌点从大到小：大王、小王、级牌、A、K、Q、J、10…2。本局“打几”，该点数的四张牌都是级牌。</li>
+            <li>大小王的牌面用同一个小丑头像：彩色是大王，黑白是小王。</li>
+            <li>红桃级牌是“逢人配”，可以当作除大小王外的任意牌组成牌型；单独出时按级牌算。</li>
+            <li>级牌在顺子、三连对、钢板中按原来的点数使用；A 可以作 1 或 14，但不能组成 JQKA2 这样的顺子。</li>
+          </ul>
+          <h3>牌型与大小</h3>
+          <ul>
+            <li>普通牌型：单张、对子（含对王）、三同张、三带对、顺子（5 张）、三连对（6 张）、钢板（两个连续三同张，6 张）。</li>
+            <li>炸弹：四张及以上同点数；同花顺：五张同花色顺子；四大天王：大小王各两张。</li>
+            <li>炸弹/同花顺大于普通牌型；四大天王 &gt; 6 张及以上炸弹 &gt; 同花顺 &gt; 5 张炸弹 &gt; 4 张炸弹。只有同类型、同张数才比牌点。</li>
+            <li>三带对只比较三同张；对子可以是对王；三带对中的对子同样按对子处理。</li>
+          </ul>
+        </div>
+        <div>
+          <h3>出牌与接风</h3>
+          <ul>
+            <li>领出者任选合法牌型；其余人按逆时针选择压过或“不要”。不要之后，如果本圈又有人出牌，下次轮到你仍可再出。</li>
+            <li>其余人全部不要，最后出牌者领出下一圈；如果最后出牌者已经出完，则由其搭档“接风”领出。</li>
+            <li>头游一方升级：头游的搭档若是二游，升 3 级；若是三游，升 2 级；若是末游，升 1 级。只有头游一方涨级。</li>
+          </ul>
+          <h3>进贡与还贡</h3>
+          <ul>
+            <li>从第二局开始，末游向头游进贡一张手中最大牌（红桃级牌除外）；头游还一张非级牌、非王且牌点不超过 10 的牌。没有符合条件的牌时还最小牌。</li>
+            <li>双下时，输方两家各进贡一张最大牌：牌大的给头游、小的给二游，并各自对应还牌；同点时按顺时针方向分配。单下时由末游先出，双下时由给头游进贡的人先出。</li>
+            <li>末游持有两张大王，或双下输方两家合计持有两张大王时抗贡：本局不进贡，改由头游先出。</li>
+          </ul>
+          <h3>升级与过 A</h3>
+          <ul>
+            <li>升级封顶在 A，不能跳过 A。打 A 时，头游的搭档不是末游才算过 A，牌局结束；否则继续打 A。</li>
+            <li>本作首局随机决定先手；不采用三次不过 A 降级的变体；还贡按当前级牌大小判断“不超过 10”。</li>
+          </ul>
+          <h3>操作</h3>
+          <ul>
+            <li>点牌选中/取消；“提示”会挑一手合法牌，重复点击可换一个；“出牌”前会显示牌型。</li>
+            <li>电脑由规则启发式 AI 出牌。刷新页面会重新开局，本版本不保存进度。</li>
+            <li>右上角“声音”可分别开关背景音乐和操作音效。背景音乐在第一次“入座开牌”后开始；每次新开一整场会换新的一首，继续下一小局不换；当前版本没有人声报牌。</li>
+            <li>各座位下方的迷你牌显示这一圈各家最近的出牌，过圈才清空；点座位或右上角“记录”可查看本局完整记录，电脑思考时打开会暂停，关闭后继续。</li>
+            <li>三家 AI 的称呼每局随机，座位仍为右家、对家、左家；头像字与“同队”提示会同步更换。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-actions"><button type="button" class="btn btn-primary" data-modal-action="close">知道了</button></div>
+    </div>`;
+
+  function openRules() {
+    if (state.modalKind) return;
+    showModal(RULES_HTML, 'rules', true);
+  }
+
+  function openNewGameConfirm() {
+    if (state.modalKind) return;
+    // 确认框一出现就在后台准备下一首；确认后新局立即开始，旧曲继续，新曲好了淡入。
+    if (sound) sound.prefetchNextMusic();
+    const html = `<div class="modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <button type="button" class="modal-close" data-modal-action="close" aria-label="关闭">×</button>
+      <h2 id="confirmTitle">新开一局？</h2>
+      <p>当前这局的级数、手牌和进行中的牌局不会保留。</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-modal-action="close">继续这局</button>
+        <button type="button" class="btn btn-primary" data-modal-action="restart">重新开局</button>
+      </div>
+    </div>`;
+    showModal(html, 'confirm', true);
+  }
+
+  function resultDetail(r, teamName) {
+    // 把头和搭档两家的实际座位、实际名次都写出来，避免“搭档末游”在
+    // “对家头游、我末游”这种局面下被读成“对家末游”。
+    const order = r.finishOrder;
+    const firstSeat = order[0];
+    const partnerSeat = order[r.partnerPos];
+    const who = `${playerName(firstSeat)} ${POSITION_NAMES[0]}，${playerName(partnerSeat)} ${POSITION_NAMES[r.partnerPos]}。`;
+    const oldLvl = r.prevLevels[r.winnerTeam];
+    const newLvl = r.teamLevels[r.winnerTeam];
+    if (r.overA) return `${who}${teamName}过 A，牌局结束。`;
+    if (oldLvl === G.ACE) {
+      if (r.playedLevel === G.ACE) return `${who}本局打 A 未过 A；下一局继续打 A。`;
+      // 本队已经在 A、但这副牌打的是对方的级数：没有“过 A”的机会。
+      return `${who}${teamName}已在 A；下一局打 A。`;
+    }
+    if (newLvl === G.ACE) {
+      const capped = oldLvl + r.increment > G.ACE;
+      return `${who}${teamName}升 ${r.increment} 级${capped ? '，封顶 A' : '，升到 A'}；下一局打 A。`;
+    }
+    return `${who}${teamName}升 ${r.increment} 级；下一局打 ${rankLabel(newLvl)}。`;
+  }
+
+  function openResultModal() {
+    if (state.resultOpen) return;
+    const r = state.engine.roundResult;
+    if (!r) return;
+    state.resultOpen = true;
+    sfx(r.overA ? (r.winnerTeam === 0 ? 'gameWin' : 'gameLose') : (r.winnerTeam === 0 ? 'roundWin' : 'roundLose'));
+    const winnerTeam = r.winnerTeam;
+    const teamName = TEAM_NAMES[winnerTeam];
+    const orderRows = r.finishOrder.map((seat, i) => {
+      const team = state.engine.teamOf(seat);
+      return `<div class="result-row ${team === 0 ? 'our' : ''}"><span class="pos">${POSITION_NAMES[i]}</span><span class="who">${playerName(seat)}</span><span class="team-mark">${TEAM_NAMES[team]}</span></div>`;
+    }).join('');
+    const title = r.overA ? `${teamName}过 A，牌局结束` : '本局收桌';
+    const action = r.overA
+      ? '<button type="button" class="btn btn-primary" data-modal-action="restart">再开一局</button>'
+      : '<button type="button" class="btn btn-primary" data-modal-action="continue-next">继续下一局</button>';
+    const html = `<div class="modal result-modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+      <div class="modal-kicker">第 ${state.engine.handNumber} 局 · 本局打 ${rankLabel(r.playedLevel)}</div>
+      <h2 id="resultTitle">${title}</h2>
+      <div class="result-order">${orderRows}</div>
+      <div class="result-summary">
+        <div class="big">${teamName}拿下本局</div>
+        <div class="sub">${resultDetail(r, teamName)}</div>
+        <div class="sub">我方打 ${rankLabel(r.teamLevels[0])} · 对方打 ${rankLabel(r.teamLevels[1])}</div>
+      </div>
+      <div class="modal-actions">${action}</div>
+    </div>`;
+    showModal(html, 'result', false);
+  }
+
+  function handleModalAction(action) {
+    sfx('click');
+    if (action === 'close') {
+      closeModal();
+      return;
+    }
+    if (action === 'restart') {
+      closeModal();
+      startMatch();
+      return;
+    }
+    if (action === 'continue-next') {
+      closeModal();
+      nextHand();
+    }
+  }
+
+  // ── 牌局流程 ────────────────────────────────────────────────────────────
+  function scheduleResultModal() {
+    if (state.resultOpen) return;
+    const ep = state.epoch;
+    clearTimer();
+    state.timer = setTimeout(() => {
+      state.timer = null;
+      if (ep !== state.epoch) return;
+      if (state.engine.phase !== 'handEnded' && state.engine.phase !== 'gameOver') return;
+      renderAll();
+      openResultModal();
+    }, 420);
+  }
+
+  function finishEngineAction() {
+    state.selected.clear();
+    clearHints();
+    const e = state.engine;
+    if (e.phase === 'handEnded' || e.phase === 'gameOver') {
+      renderAll();
+      scheduleResultModal();
+      return;
+    }
+    renderAll();
+    scheduleNext();
+  }
+
+  function scheduleNext() {
+    clearTimer();
+    const e = state.engine;
+    if (state.screen !== 'game' || state.modalKind) return;
+    if (e.phase !== 'play' || state.awaitingTribute) {
+      renderAll();
+      return;
+    }
+    renderAll();
+    if (e.turn === 0) return; // 等玩家操作
+    const seat = e.turn;
+    const ep = state.epoch;
+    state.timer = setTimeout(() => {
+      state.timer = null;
+      if (ep !== state.epoch || state.screen !== 'game') return;
+      if (state.engine.phase !== 'play' || state.awaitingTribute || state.engine.turn !== seat) return;
+      let event;
+      try {
+        const move = state.engine.chooseAI(seat);
+        if (move) {
+          event = state.engine.play(seat, move.cards.map((c) => c.id));
+        } else if (state.engine.topPlay) {
+          event = state.engine.pass(seat);
+        } else {
+          // 理论上不会发生：AI 领出时必有单张可出。保底防止牌局卡住。
+          const fallback = state.engine.legalFor(seat);
+          if (!fallback.length) return;
+          event = state.engine.play(seat, fallback[0].cards.map((c) => c.id));
+        }
+      } catch (err) {
+        console.error(err);
+        toast('电脑出牌出错：' + (err && err.message ? err.message : String(err)), 5000);
+        return;
+      }
+      if (event && event.type === 'play') playMoveSfx(event.move);
+      else if (event && event.type === 'pass') sfx('pass');
+      if (event) recordAction(event);
+      state.selected.clear();
+      clearHints();
+      finishEngineAction();
+    }, 480);
+  }
+
+  function getHumanTributeEntry(plan) {
+    return plan.returns.find((r) => r.receiver === 0 && r.eligible.length > 1) || null;
+  }
+
+  function bannerForTribute(summary) {
+    const lines = [];
+    if (summary.resist) {
+      lines.push('抗贡：两张大王在手，本局不进贡，由头游先出。');
+      return lines.join('\n');
+    }
+    for (const p of summary.payments) {
+      lines.push(`进贡：${shortName(p.giver)} ${G.cardText(p.card)} → ${shortName(p.receiver)}`);
+    }
+    for (const r of summary.returns) {
+      lines.push(`还贡：${shortName(r.receiver)} ${G.cardText(r.card)} → ${shortName(r.giver)}`);
+    }
+    return lines.join('\n');
+  }
+
+  function completeTributeAuto(humanChoiceId) {
+    const plan = state.pendingPlan || state.engine.tributePlan;
+    if (!plan) return;
+    const choices = {};
+    for (const entry of plan.returns) {
+      if (entry.receiver === 0) {
+        if (humanChoiceId) choices[0] = humanChoiceId;
+        continue; // 其余由引擎取合法默认
+      }
+      const pick = entry.eligible[0] || entry.fallback;
+      if (pick) choices[entry.receiver] = pick.id;
+    }
+    try {
+      const summary = state.engine.completeTribute(choices);
+      state.awaitingTribute = null;
+      state.pendingPlan = null;
+      state.selected.clear();
+      clearHints();
+      sfx('return');
+      toast(bannerForTribute(summary), 5200);
+      renderAll();
+      scheduleNext();
+    } catch (err) {
+      console.error(err);
+      toast('还贡失败：' + (err && err.message ? err.message : String(err)), 5000);
+    }
+  }
+
+  function handleHandStart(info) {
+    const e = state.engine;
+    if (info && info.type === 'tribute') {
+      state.pendingPlan = info.plan;
+      state.awaitingTribute = getHumanTributeEntry(info.plan);
+      state.selected.clear();
+      clearHints();
+      if (state.awaitingTribute) {
+        sfx('tribute');
+        renderAll();
+      } else {
+        completeTributeAuto();
+      }
+      return;
+    }
+    if (info && info.plan && info.plan.resist) {
+      sfx('resist');
+      toast(bannerForTribute({ resist: true }), 4600);
+    }
+    renderAll();
+    scheduleNext();
+  }
+
+  function startMatch() {
+    clearTimer();
+    closeSoundPanel();
+    hideToast();
+    state.epoch += 1;
+    closeModal();
+    state.awaitingTribute = null;
+    state.pendingPlan = null;
+    state.selected.clear();
+    clearHints();
+    state.resultOpen = false;
+    showScreen('game');
+    state.engine.newMatch();
+    assignPlayerNames();
+    resetTrickHistory();
+    if (sound) {
+      sound.startMatchMusic();
+      sfx('deal');
+    }
+    renderAll();
+    scheduleNext();
+  }
+
+  function nextHand() {
+    const e = state.engine;
+    if (e.phase !== 'handEnded' || e.gameOver) return;
+    clearTimer();
+    hideToast();
+    state.epoch += 1;
+    state.resultOpen = false;
+    state.selected.clear();
+    clearHints();
+    state.awaitingTribute = null;
+    state.pendingPlan = null;
+    const info = e.beginNextHand();
+    assignPlayerNames();
+    resetTrickHistory();
+    renderAll();
+    handleHandStart(info);
+  }
+
+  // ── 玩家操作 ────────────────────────────────────────────────────────────
+  function onCardClick(ev) {
+    const btn = ev.target.closest('.card[data-card-id]');
+    if (!btn) return;
+    const id = btn.dataset.cardId;
+    const e = state.engine;
+    if (state.screen !== 'game' || state.modalKind) return;
+    if (state.awaitingTribute) {
+      if (!state.awaitingTribute.eligible.some((c) => c.id === id)) {
+        sfx('invalid');
+        toast('这张牌不能还贡：需要牌点不超过 10，且不是级牌或王。');
+        return;
+      }
+      if (state.selected.has(id)) state.selected.delete(id);
+      else {
+        state.selected.clear();
+        state.selected.add(id);
+      }
+      sfx(state.selected.has(id) ? 'select' : 'deselect');
+      refreshSelection();
+      return;
+    }
+    if (e.phase !== 'play' || e.turn !== 0 || !e.active[0]) return;
+    if (state.selected.has(id)) state.selected.delete(id);
+    else state.selected.add(id);
+    sfx(state.selected.has(id) ? 'select' : 'deselect');
+    clearHints();
+    refreshSelection();
+  }
+
+  function humanPlay() {
+    if (!humanTurn()) return;
+    const info = selectionInfo();
+    if (!info || !info.valid) {
+      sfx('invalid');
+      toast('先选出一手合法的牌型。');
+      return;
+    }
+    if (!info.beats) {
+      sfx('invalid');
+      toast('这手牌压不过上家。');
+      return;
+    }
+    try {
+      const event = state.engine.play(0, Array.from(state.selected));
+      if (event && event.roundEnded) {
+        // roundResult 已由引擎生成
+      }
+      playMoveSfx(event && event.move);
+      if (event) recordAction(event);
+      finishEngineAction();
+    } catch (err) {
+      console.error(err);
+      sfx('invalid');
+      toast('这手牌不能出：' + (err && err.message ? err.message : String(err)), 4200);
+    }
+  }
+
+  function humanPass() {
+    if (!humanTurn()) return;
+    if (!state.engine.topPlay) {
+      sfx('invalid');
+      toast('领出时不能不要。');
+      return;
+    }
+    try {
+      const event = state.engine.pass(0);
+      sfx('pass');
+      if (event) recordAction(event);
+      finishEngineAction();
+    } catch (err) {
+      console.error(err);
+      sfx('invalid');
+      toast('现在不能不要：' + (err && err.message ? err.message : String(err)), 4200);
+    }
+  }
+
+  function humanHint() {
+    if (!humanTurn()) return;
+    const e = state.engine;
+    const legal = e.legalFor(0);
+    if (!legal.length) {
+      sfx('invalid');
+      toast(e.topPlay ? '没有能压过上家的牌，可以点“不要”。' : '现在没有能出的牌。');
+      return;
+    }
+    const topKey = e.topPlay ? `${e.topPlayer}:${e.topPlay.type}:${e.topPlay.rank}:${e.topPlay.cards.length}` : 'lead';
+    const sig = `${e.handNumber}|${e.hands[0].map((c) => c.id).join(',')}|${topKey}`;
+    if (state.hintSig !== sig) {
+      state.hintSig = sig;
+      state.hintList = legal.slice().sort((a, b) => G.moveCost(a, e.hands[0], e.currentLevel) - G.moveCost(b, e.hands[0], e.currentLevel));
+      state.hintIndex = -1;
+    }
+    state.hintIndex = (state.hintIndex + 1) % state.hintList.length;
+    const m = state.hintList[state.hintIndex];
+    state.selected = new Set(m.cards.map((c) => c.id));
+    sfx('hint');
+    refreshSelection();
+  }
+
+  function confirmTribute() {
+    if (!state.awaitingTribute) return;
+    if (!canConfirmTribute()) {
+      sfx('invalid');
+      toast('先选一张可以还贡的牌。');
+      return;
+    }
+    const id = Array.from(state.selected)[0];
+    completeTributeAuto(id);
+  }
+
+  function autoTribute() {
+    if (!state.awaitingTribute) return;
+    const entry = state.awaitingTribute;
+    const card = entry.eligible[0] || entry.fallback;
+    if (!card) return;
+    completeTributeAuto(card.id);
+  }
+
+  function onActionClick(ev) {
+    const btn = ev.target.closest('[data-action]');
+    if (!btn || btn.disabled) return;
+    const action = btn.dataset.action;
+    if (action === 'play') humanPlay();
+    else if (action === 'pass') humanPass();
+    else if (action === 'hint') humanHint();
+    else if (action === 'tribute-confirm') confirmTribute();
+    else if (action === 'tribute-auto') autoTribute();
+  }
+
+  // ── 事件绑定 ────────────────────────────────────────────────────────────
+  ui.startBtn.addEventListener('click', startMatch);
+  ui.startRulesBtn.addEventListener('click', () => { sfx('click'); openRules(); });
+  ui.rulesBtn.addEventListener('click', () => { sfx('click'); openRules(); });
+  ui.newGameBtn.addEventListener('click', () => { sfx('click'); openNewGameConfirm(); });
+  if (ui.historyBtn) ui.historyBtn.addEventListener('click', () => { sfx('click'); openHistory('all'); });
+  ui.soundBtn.addEventListener('click', () => { toggleSoundPanel(); sfx('click'); });
+  ui.musicToggle.addEventListener('click', () => {
+    if (!sound) return;
+    sound.setMusicEnabled(!sound.musicEnabled);
+    updateSoundUI();
+    sfx('click');
+  });
+  ui.sfxToggle.addEventListener('click', () => {
+    if (!sound) return;
+    sound.setSfxEnabled(!sound.sfxEnabled);
+    updateSoundUI();
+    sfx('click');
+  });
+  document.addEventListener('pointerdown', (ev) => {
+    if (!ui.soundPanel || ui.soundPanel.hidden) return;
+    if (ev.target.closest('#soundPanel') || ev.target.closest('#soundBtn')) return;
+    closeSoundPanel();
+  });
+  ui.hand.addEventListener('click', onCardClick);
+  ui.actionBar.addEventListener('click', onActionClick);
+  if (ui.tableFelt) {
+    ui.tableFelt.addEventListener('click', (ev) => {
+      const target = ev.target.closest('[data-history-seat]');
+      if (!target || state.modalKind) return;
+      sfx('click');
+      openHistory(target.dataset.historySeat);
+    });
+  }
+
+  ui.modalLayer.addEventListener('click', (ev) => {
+    const tabEl = ev.target.closest('[data-history-tab]');
+    if (tabEl) {
+      state.historyTab = tabEl.dataset.historyTab;
+      sfx('click');
+      updateHistoryModal();
+      return;
+    }
+    const actionEl = ev.target.closest('[data-modal-action]');
+    if (actionEl) {
+      handleModalAction(actionEl.dataset.modalAction);
+      return;
+    }
+    if (ev.target === ui.modalLayer && state.modalClosable) closeModal();
+  });
+
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape') return;
+    if (state.modalKind && state.modalClosable) closeModal();
+    else if (ui.soundPanel && !ui.soundPanel.hidden) closeSoundPanel();
+  });
+
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    if (state.screen !== 'game') return;
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      resizeTimer = null;
+      if (state.screen === 'game' && !state.modalKind) layoutAndRefresh();
+    }, 120);
+  });
+
+  // 启动时显示入座页；牌局在点击“入座开牌”后建立。
+  updateSoundUI();
+  showScreen('start');
+})();
+</script>
+</body>
+</html>
