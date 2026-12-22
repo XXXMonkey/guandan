@@ -455,11 +455,11 @@
       const info = selectionInfo();
       const canPlay = mine && info && info.valid && info.beats;
       html += `<button type="button" class="btn btn-ghost" data-action="pass" ${mine && e.topPlay ? '' : 'disabled'}>不要</button>`;
-      html += `<button type="button" class="btn btn-ghost" data-action="hint" ${mine ? '' : 'disabled'}>提示</button>`;
+      html += `<button type="button" class="btn btn-ghost" data-action="hint" title="再点一次换一手" ${mine ? '' : 'disabled'}>提示</button>`;
       html += `<button type="button" class="btn btn-primary" data-action="play" ${canPlay ? '' : 'disabled'}>出牌</button>`;
     } else {
       html += `<button type="button" class="btn btn-ghost" data-action="pass" disabled>不要</button>`;
-      html += `<button type="button" class="btn btn-ghost" data-action="hint" disabled>提示</button>`;
+      html += `<button type="button" class="btn btn-ghost" data-action="hint" title="再点一次换一手" disabled>提示</button>`;
       html += `<button type="button" class="btn btn-primary" data-action="play" disabled>出牌</button>`;
     }
     ui.actionBar.innerHTML = html;
@@ -1091,7 +1091,7 @@
   function humanHint() {
     if (!humanTurn()) return;
     const e = state.engine;
-    const legal = e.legalFor(0);
+    const legal = e.hintMoves(0);
     if (!legal.length) {
       sfx('invalid');
       toast(e.topPlay ? '没有能压过上家的牌，可以点“不要”。' : '现在没有能出的牌。');
@@ -1101,7 +1101,7 @@
     const sig = `${e.handNumber}|${e.hands[0].map((c) => c.id).join(',')}|${topKey}`;
     if (state.hintSig !== sig) {
       state.hintSig = sig;
-      state.hintList = legal.slice().sort((a, b) => G.moveCost(a, e.hands[0], e.currentLevel) - G.moveCost(b, e.hands[0], e.currentLevel));
+      state.hintList = legal;
       state.hintIndex = -1;
     }
     state.hintIndex = (state.hintIndex + 1) % state.hintList.length;

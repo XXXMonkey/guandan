@@ -370,3 +370,20 @@ test('full match auto-play terminates with a legal winner', () => {
     assert.ok(e.teamLevels.includes(14));
   }
 });
+
+test('出牌提示：领出时优先组合、按牌面去重', () => {
+  const e = new G.Engine({ rng: rng(77) });
+  e.currentLevel = 2;
+  e.topPlay = null;
+  e.phase = 'play';
+  e.hands[0] = [
+    ...pick(6, 2, 0),
+    ...pick(7, 2, 0),
+    ...pick(9, 1, 1),
+  ];
+  const hints = e.hintMoves(0);
+  assert.ok(hints.length > 0);
+  assert.notEqual(hints[0].type, 'single', '领出提示应先给组合，不应只给单张');
+  const singleFaces = hints.filter((m) => m.type === 'single').map((m) => m.cards.map(G.cardText).sort().join('|'));
+  assert.equal(new Set(singleFaces).size, singleFaces.length, '两副牌同面单张只留一个提示');
+});

@@ -867,6 +867,33 @@
     legalFor(seat) {
       return legalMoves(this.hands[seat], this.currentLevel, this.topPlay);
     }
+    // 提示列表：领出时先给普通组合（对子/三张/顺子等），再给单张，炸弹放最后；
+    // 同一牌面在两副牌里有副本时按牌面去重，避免点两次提示看起来没变化。
+    hintMoves(seat) {
+      const hand = this.hands[seat];
+      if (!hand || !hand.length) return [];
+      const legal = legalMoves(hand, this.currentLevel, this.topPlay);
+      if (!legal.length) return [];
+      const lead = !this.topPlay;
+      const category = (m) => {
+        if (!lead) return 0;
+        if (isBombLike(m)) return 2;
+        if (m.type === 'single') return 1;
+        return 0;
+      };
+      const sorted = legal.slice().sort((a, b) => {
+        const d = category(a) - category(b);
+        if (d) return d;
+        return moveCost(a, hand, this.currentLevel) - moveCost(b, hand, this.currentLevel);
+      });
+      const seen = new Set();
+      return sorted.filter((m) => {
+        const key = m.cards.map((c) => c.rank + '-' + c.suit).sort().join('|');
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
     chooseAI(seat, forcePlay) {
       return chooseAIMove(this, seat, { forcePlay: !!forcePlay });
     }

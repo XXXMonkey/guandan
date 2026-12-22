@@ -1522,6 +1522,33 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--gold);
     legalFor(seat) {
       return legalMoves(this.hands[seat], this.currentLevel, this.topPlay);
     }
+    // 提示列表：领出时先给普通组合（对子/三张/顺子等），再给单张，炸弹放最后；
+    // 同一牌面在两副牌里有副本时按牌面去重，避免点两次提示看起来没变化。
+    hintMoves(seat) {
+      const hand = this.hands[seat];
+      if (!hand || !hand.length) return [];
+      const legal = legalMoves(hand, this.currentLevel, this.topPlay);
+      if (!legal.length) return [];
+      const lead = !this.topPlay;
+      const category = (m) => {
+        if (!lead) return 0;
+        if (isBombLike(m)) return 2;
+        if (m.type === 'single') return 1;
+        return 0;
+      };
+      const sorted = legal.slice().sort((a, b) => {
+        const d = category(a) - category(b);
+        if (d) return d;
+        return moveCost(a, hand, this.currentLevel) - moveCost(b, hand, this.currentLevel);
+      });
+      const seen = new Set();
+      return sorted.filter((m) => {
+        const key = m.cards.map((c) => c.rank + '-' + c.suit).sort().join('|');
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
     chooseAI(seat, forcePlay) {
       return chooseAIMove(this, seat, { forcePlay: !!forcePlay });
     }
@@ -3005,11 +3032,11 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--gold);
       const info = selectionInfo();
       const canPlay = mine && info && info.valid && info.beats;
       html += `<button type="button" class="btn btn-ghost" data-action="pass" ${mine && e.topPlay ? '' : 'disabled'}>不要</button>`;
-      html += `<button type="button" class="btn btn-ghost" data-action="hint" ${mine ? '' : 'disabled'}>提示</button>`;
+      html += `<button type="button" class="btn btn-ghost" data-action="hint" title="再点一次换一手" ${mine ? '' : 'disabled'}>提示</button>`;
       html += `<button type="button" class="btn btn-primary" data-action="play" ${canPlay ? '' : 'disabled'}>出牌</button>`;
     } else {
       html += `<button type="button" class="btn btn-ghost" data-action="pass" disabled>不要</button>`;
-      html += `<button type="button" class="btn btn-ghost" data-action="hint" disabled>提示</button>`;
+      html += `<button type="button" class="btn btn-ghost" data-action="hint" title="再点一次换一手" disabled>提示</button>`;
       html += `<button type="button" class="btn btn-primary" data-action="play" disabled>出牌</button>`;
     }
     ui.actionBar.innerHTML = html;
@@ -3641,7 +3668,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--gold);
   function humanHint() {
     if (!humanTurn()) return;
     const e = state.engine;
-    const legal = e.legalFor(0);
+    const legal = e.hintMoves(0);
     if (!legal.length) {
       sfx('invalid');
       toast(e.topPlay ? '没有能压过上家的牌，可以点“不要”。' : '现在没有能出的牌。');
@@ -3651,7 +3678,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--gold);
     const sig = `${e.handNumber}|${e.hands[0].map((c) => c.id).join(',')}|${topKey}`;
     if (state.hintSig !== sig) {
       state.hintSig = sig;
-      state.hintList = legal.slice().sort((a, b) => G.moveCost(a, e.hands[0], e.currentLevel) - G.moveCost(b, e.hands[0], e.currentLevel));
+      state.hintList = legal;
       state.hintIndex = -1;
     }
     state.hintIndex = (state.hintIndex + 1) % state.hintList.length;
