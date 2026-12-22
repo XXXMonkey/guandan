@@ -298,8 +298,8 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--gold);
   width: min(58%, 700px); display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center;
 }
 .trick-caption { min-height: 1.3em; font-size: 13px; color: var(--gold); letter-spacing: 0.08em; }
-.trick-cards { --trick-card-w: clamp(30px, 3.4vw, 47px); display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 0; min-height: calc(var(--trick-card-w) * 1.42); max-width: 100%; }
-.trick-cards .card { --card-w: var(--trick-card-w); cursor: default; }
+.trick-cards { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 0; min-height: calc(var(--card-w) * 1.42); max-width: 100%; }
+.trick-cards .card { cursor: default; }
 .trick-empty { font-family: var(--font-display); font-size: clamp(28px, 4vw, 48px); color: rgba(200, 166, 107, 0.22); line-height: 1; }
 .turn-line { min-height: 1.3em; font-size: 13px; color: var(--muted); letter-spacing: 0.03em; }
 .self-shelf { position: absolute; z-index: 5; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; justify-content: center; align-items: center; cursor: pointer; }
@@ -370,7 +370,6 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--gold);
 .hand .card:active { transform: translateY(-3px); }
 .hand .card.selected:active { transform: translateY(-11px); }
 .trick-cards .card, .modal .card { cursor: default; }
-.trick-cards .card { --card-w: var(--trick-card-w); }
 .trick-cards .card .card-badge { font-size: calc(var(--card-w) * 0.16); }
 
 /* ── 弹层与提示 ───────────────────────────────────────── */
@@ -493,7 +492,6 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--gold);
   .center-area { top: 56%; width: 90%; gap: 4px; }
   .trick-caption { font-size: 11px; }
   .turn-line { font-size: 11px; }
-  .trick-cards { --trick-card-w: 34px; }
   .felt-mark { font-size: 64vw; top: 47%; }
   .player-dock { padding: 3px 10px calc(6px + env(safe-area-inset-bottom, 0px)); }
   .player-bar { grid-template-columns: 1fr auto; grid-template-areas: "id actions" "prompt prompt"; gap: 2px 8px; min-height: 46px; }
