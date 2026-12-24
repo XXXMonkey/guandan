@@ -8,11 +8,11 @@
 - 单文件下载：[guandan.html](guandan.html)
 - GitHub 仓库：<https://github.com/XXXMonkey/guandan>
 
-## 画面
+## 预览
 
-![桌面牌局](docs/assets/2026-12-19-guandan-play.png)
+![桌面牌局](https://xxxmonkey.github.io/guandan/docs/assets/2026-12-19-guandan-play.png)
 
-![手机牌局](docs/assets/2026-12-19-guandan-play-mobile.png)
+![手机牌局](https://xxxmonkey.github.io/guandan/docs/assets/2026-12-19-guandan-play-mobile.png)
 
 ## 打开方式
 
